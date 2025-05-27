@@ -1,6 +1,8 @@
-# Data Updater für Mitteldeutsche KI-Landkarte
+# Crawler für Mitteldeutsche KI-Landkarte
 
 ## Ausführen
 
-Der Updater kann über PyCharm gestartet werden.
-Alternativ über die CLI mit `python -m updater`.
+Der Crawler kann über PyCharm gestartet werden.
+Alternativ über die CLI mit 
+- `cd updater`
+- `python -m updater`
