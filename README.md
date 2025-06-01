@@ -1,9 +1,28 @@
 # Data Services für Mitteldeutsche KI-Landkarte
 
-## Entwicklungsumgebung
+## Installation
 
-Für die Entwicklung nutzen wir Python 3.12, als IDE empfehlen wir PyCharm.
-Für Informationen wie ihr euch PyCharm einrichtet, folgt dieser [Anleitung](https://gitlab.dit.htwk-leipzig.de/ki-landkarte/playground/-/tree/main/crawler?ref_type=heads#development-environment).
+- Python 3.12
+- `pip install -r requirements.txt`
+ 
+Crawler:
+- `python crawler/crawler`
+
+Extractor:
+- `python extractor/extractor`
+
+Updater:
+- `python updater/updater`
+
+## Entwicklung
+
+- Empfohlene IDE: [PyCharm](https://www.jetbrains.com/pycharm/)
+- Einrichtung des Git Pre-Commit-Hook
+
+```sh
+git config --local core.hooksPath .githooks/
+chmod +x .githooks/pre-commit
+```
 
 ## Hilfreiche Links
 

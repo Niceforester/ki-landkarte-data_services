@@ -1,0 +1,6 @@
+stages:
+  - validate
+
+include:
+  - .gitlab/ci/common.yml
+  - .gitlab/ci/validate.yml

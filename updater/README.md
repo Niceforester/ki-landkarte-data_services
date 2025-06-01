@@ -2,7 +2,4 @@
 
 ## Ausführen
 
-Der Crawler kann über PyCharm gestartet werden.
-Alternativ über die CLI mit 
-- `cd updater`
-- `python -m updater`
+- `python  updater/updater`

@@ -1,6 +1,6 @@
-
 def main():
-    print('updating...')
+    print("updating...")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()

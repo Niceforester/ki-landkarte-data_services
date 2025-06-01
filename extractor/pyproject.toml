@@ -7,7 +7,7 @@ name = "extractor"
 version = "0.1.0"
 description = "The data extractor for the software project at the HTWK."
 readme = "README.md"
-requires-python = "=3.12"
+requires-python = "==3.12"
 license = {file = "LICENSE"}
 dependencies = [
     # add any module-specific dependencies here
