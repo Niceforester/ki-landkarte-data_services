@@ -1,0 +1,3 @@
+['www.kupper-it.com/','www.kupper-it.com/impressum']
+www.kupper-it.com/,www.kupper-it.com/impressum
+www.kupper-it.com/

@@ -1,0 +1,15 @@
+
+# Nutze ein schlankes Python-Image
+FROM python:3.10-slim
+
+# Setze das Arbeitsverzeichnis im Container
+WORKDIR /
+
+# Kopiere lokale Dateien in das Container-Verzeichnis
+COPY . .
+
+# Installiere Python-Abhängigkeiten
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Starte dein CLI-Programm per Modul
+CMD ["python", "__main__"]
