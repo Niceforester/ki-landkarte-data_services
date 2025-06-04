@@ -3,6 +3,7 @@
   <component name="CIAidSettingsState">
     <option name="yamlToUserMarkings">
       <map>
+        <entry key="$PROJECT_DIR$/.gitlab/ci/test.yml" value="false" />
         <entry key="$PROJECT_DIR$/.gitlab/ci/validate.yml" value="false" />
       </map>
     </option>

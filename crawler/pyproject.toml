@@ -12,3 +12,13 @@ license = {file = "LICENSE"}
 dependencies = [
     # add any module-specific dependencies here
 ]
+
+[tool.pytest.ini_options]
+minversion = "6.0"
+addopts = "-rA -v"
+testpaths = [
+    "tests"
+]
+pythonpath = [
+    "crawler"
+]

@@ -12,3 +12,13 @@ license = {file = "LICENSE"}
 dependencies = [
     # add any module-specific dependencies here
 ]
+
+[tool.pytest.ini_options]
+minversion = "6.0"
+addopts = "-rA"
+testpaths = [
+    "tests"
+]
+pythonpath = [
+    "extractor"
+]
