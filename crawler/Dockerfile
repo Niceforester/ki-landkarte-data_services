@@ -11,5 +11,7 @@ COPY . .
 # Installiere Python-Abhängigkeiten
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Starte dein CLI-Programm per Modul
-CMD ["python", "-m", "crawler"]
+#Starte das CLI-Programm
+ENTRYPOINT ["python", "-m", "crawler"]
+#Mit Argument
+CMD []
