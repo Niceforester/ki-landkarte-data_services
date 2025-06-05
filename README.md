@@ -24,6 +24,11 @@ git config --local core.hooksPath .githooks/
 chmod +x .githooks/*
 ```
 
+- Linter:
+  - `ruff check .`
+- Formatter:
+  - `ruff format .`
+
 ## Hilfreiche Links
 
 - [Python Dokumentation](https://docs.python.org/3.12/)

@@ -7,9 +7,6 @@ ruff check .
 echo "Running ruff format check..."
 ruff format --check .
 
-echo "Running isort check..."
-isort --check-only .
-
 echo "Running mypy..."
 mypy crawler/
 mypy extractor/
