@@ -5,10 +5,29 @@ from datetime import date
 import validators
 from setuptools.package_index import distros_for_url
 
+'''
+Hallo Amalia, dein To Do!
+Pull den origin von data_service in dein main branch 
+dann rebase main-branch und feature-branch
+und lege den Unit-Test in dem test ordner an...
+hä rebase ich die main in mein feature
+oder mein feature in die main und dann neue feature branch?
+Test ist nicht schwer einfach nur die main 
+        test_data = {
+            "urls": ["www.example.com"]
+        }
 
-def main(input_file):
+        result = main(test_data)
+Jetzt auch geändert das sie einen String als argument bekommt die main 
+Datei auspacken passiert beim Aufruf
+Bis Sonntag fertig werden nicht...
+Aber auch in Berlin sein...
+'''
+
+
+def main(input_string):
     """
-
+Hier doch genau dokumentieren
     """
 
     print('crawling...')
@@ -17,15 +36,13 @@ def main(input_file):
     todayObj = date.today()
     today = todayObj.strftime('%Y-%m-%d')
 
-    # Input-file is opened as a file
-    with open(input_file, "r") as f:
-        # Json is transformed to a dictionary
-        urls_dict = json.load(f)
+    # Json is transformed to a dictionary
+    urls_dict = json.loads(input_string)
 
-    # list of URLs is extracted from the dict
+    # list of URLs is extracted from the dictionary
     urls_list = urls_dict['urls']
-    urls_list_validated = []
 
+    urls_list_validated = []
     # Validate the URL and put it in a list of validated URLs
     for url in urls_list:
         if  validators.url(url):
@@ -77,6 +94,9 @@ if __name__ == '__main__':
     if len(sys.argv) != 2:
         print("Usage: python -m crawler input.json")
     else:
-        output = main(sys.argv[1])
+        # Input-file is opened as a file
+        with open(sys.argv[1], "r") as f:
+            input_string = f.read()
+        output = main(input_string)
         for element in output:
             print(element)
