@@ -1,7 +1,7 @@
 # tests/test_extractor.py
 
-from extractor.data_model import CrawlResult, Page
-from extractor.dataextraction import extract_from_crawlresult
+from extractor.extractor.data_model import CrawlResult, Page
+from extractor.extractor.dataextraction import extract_from_crawlresult
 
 
 def test_extract_from_crawlresult_with_valid_data():
