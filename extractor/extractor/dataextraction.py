@@ -1,6 +1,6 @@
-from extractor.extractor.data_model import CrawlResult, ExtractorResult, ExtractedPage
-from extractor.extractor.parser import extract_plaintext
-from extractor.extractor.extract_utility import generate_cid,generate_tax_no,contains_mitteldeutschland_plz
+from .data_model import CrawlResult, ExtractorResult, ExtractedPage
+from .parser import extract_plaintext
+from .extract_utility import generate_cid,generate_tax_no,contains_mitteldeutschland_plz
 
 def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult:
     """Extracts structured data from a CrawlResult if it's a middle german company."""

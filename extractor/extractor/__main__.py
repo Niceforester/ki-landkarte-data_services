@@ -1,7 +1,7 @@
 import argparse
 import json
-from dataextraction import extract_from_crawlresult
-from data_model import CrawlResult, Page
+from .dataextraction import extract_from_crawlresult
+from .data_model import CrawlResult, Page
 from dataclasses import asdict
 
 """Load CrawlResult JSON, extract company data, print as JSON."""
