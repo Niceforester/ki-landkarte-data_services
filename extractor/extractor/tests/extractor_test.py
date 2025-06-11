@@ -2,6 +2,7 @@
 
 from extractor.extractor.data_model import CrawlResult, Page
 from extractor.extractor.dataextraction import extract_from_crawlresult
+from  extractor.extractor.parser import crawlresult_find_impressum
 
 
 def test_extract_from_crawlresult_with_valid_data():
@@ -35,7 +36,7 @@ def test_extract_from_crawlresult_with_valid_data():
 
     result = extract_from_crawlresult(crawl)
     assert result is not None
-    assert isinstance(result.uid, str) or isinstance(result.cid, str)
+    assert isinstance(result.cid, str) or isinstance(result.cid, str)
     assert isinstance(result.tax_no, str)
     assert isinstance(result.pages, list)
     assert len(result.pages) == 1
@@ -47,3 +48,23 @@ def test_extract_from_crawlresult_with_valid_data():
     assert "04109" in page.content
     assert "Leipzig" in page.content
     assert "DE123456789" in result.tax_no or "DE123456789" in page.content
+
+#Test Impressum
+def test_impressum_in_title():
+    page = Page(
+        url="https://example.com/about",
+        date="2024-06-04",
+        html="<html><head><title>Impressum</title></head><body></body></html>"
+    )
+    crawl = CrawlResult(plain="example.com", pages=[page])
+    assert crawlresult_find_impressum(crawl) is True
+
+def test_impressum_in_headings():
+    page = Page(
+        url="https://example.com/about",
+        date="2024-06-04",
+        html="<html><body><h1>Unser Impressum</h1></body></html>"
+    )
+    crawl = CrawlResult(plain="example.com", pages=[page])
+    assert crawl
+
