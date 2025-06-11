@@ -23,11 +23,11 @@ def crawlresult_find_impressum(crawl: CrawlResult) -> bool:
             return True
         #alternatively use BeautifulSoup to analyse the headings, titles
         soup = BeautifulSoup(page.html, "html.parser")
-        stringimpressum = "impressum"
+
 
         title = soup.title.string if soup.title and soup.title.string else ""
         headings = " ".join(h.get_text() for h in soup.find_all(["h1", "h2"]))
-        #find id with impressum
+        #find id, class with impressum
         impressum = (
                 soup.find(["section", "div"], id="impressum") or
                 soup.find(["section", "div"], class_="impressum") or soup.find(["section", "div"], class_="Impressum")
