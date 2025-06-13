@@ -1,10 +1,11 @@
 import argparse
 import json
 from .dataextraction import extract_from_crawlresult
-from .data_model import CrawlResult, Page
+from extractor.extractor.data_model import CrawlResult, Page
 from dataclasses import asdict
 
 """Load CrawlResult JSON, extract company data, print as JSON."""
+
 
 def run():
     print("extracting...")
@@ -29,11 +30,10 @@ def run():
     result_ExtractorResult = [extract_from_crawlresult(crawl)]
 
     print(json.dumps([asdict(r) for r in result_ExtractorResult], indent=2))
-    #save to file
-    with open('extracted_results.json', 'w', encoding='utf-8') as f:
+    # save to file
+    with open("extracted_results.json", "w", encoding="utf-8") as f:
         json.dump([asdict(r) for r in result_ExtractorResult], f, indent=2)
 
 
 if __name__ == "__main__":
     run()
-

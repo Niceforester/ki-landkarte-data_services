@@ -22,9 +22,12 @@ class CrawlResult:
 @dataclass
 class ExtractedPage:
     """Structured content from a crawled page."""
+
     url: str
     date: str
     content: str
+
+
 @dataclass
 class ExtractorResult:
     """Extraction result for spezific company and subdomains"""
