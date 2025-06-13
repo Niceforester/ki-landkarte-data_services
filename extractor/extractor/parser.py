@@ -27,13 +27,17 @@ def extract_plaintext(raw_html: str) -> str:
         lines = []
         # parse through body of website
         result = root.xpath("//body//text()")
+        # catch list
         if isinstance(result, list):
             for node in result:
+                #only needed for mypy tests beacause of possible retun fomats of xpath not needed for logik
                 if isinstance(node, (str, bytes)):
                     stripped = node.strip()
                     if stripped:
                         lines.append(
-                            stripped.decode() if isinstance(stripped, bytes) else stripped
+                            stripped.decode()
+                            if isinstance(stripped, bytes)
+                            else stripped
                         )
         return "\n".join(lines)
 
