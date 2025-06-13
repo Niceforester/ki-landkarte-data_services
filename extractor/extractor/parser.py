@@ -30,7 +30,7 @@ def extract_plaintext(raw_html: str) -> str:
         # catch list
         if isinstance(result, list):
             for node in result:
-                #only needed for mypy tests beacause of possible retun fomats of xpath not needed for logik
+                # only needed for mypy tests beacause of possible retun fomats of xpath not needed for logik
                 if isinstance(node, (str, bytes)):
                     stripped = node.strip()
                     if stripped:
