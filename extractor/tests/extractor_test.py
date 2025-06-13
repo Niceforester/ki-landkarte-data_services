@@ -5,6 +5,8 @@ from extractor.extractor.dataextraction import extract_from_crawlresult
 from extractor.extractor.parser import extract_plaintext
 import extractor.extractor.parser as parser_fail
 from lxml.etree import ParserError
+
+
 def test_extract_from_crawlresult_with_valid_data():
     """
     Test extraction from a valid CrawlResult that includes
@@ -48,9 +50,6 @@ def test_extract_from_crawlresult_with_valid_data():
     assert "04109" in page.content
     assert "Leipzig" in page.content
     assert "DE123456789" in result.tax_no or "DE123456789" in page.content
-
-
-
 
 
 def test_extract_plaintext_lxml_path():

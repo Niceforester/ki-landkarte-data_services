@@ -1,6 +1,11 @@
 from .data_model import CrawlResult, ExtractorResult, ExtractedPage
 from .parser import extract_plaintext
-from .extract_utility import generate_cid,generate_tax_no,contains_mitteldeutschland_plz
+from .extract_utility import (
+    generate_cid,
+    generate_tax_no,
+    contains_mitteldeutschland_plz,
+)
+
 
 def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult:
     """Extracts structured data from a CrawlResult if it's a middle german company."""
@@ -16,7 +21,7 @@ def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult:
         if not contains_mitteldeutschland_plz(
             all_text
         ):  # default return for not middle german websites
-            return ExtractorResult(uid="false", tax_no="false", pages="false")
+            return ExtractorResult(uid="false", tax_no="false", pages=[])
     # iterate through all searched subwebsites
     for page in crawl.pages:
         # remove Html Syntax
