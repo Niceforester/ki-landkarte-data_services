@@ -1,6 +1,6 @@
 import re
 
-"""Returns a static placeholder company ID"""
+"""Returns a static placeholder company ID later impelement in corrspondense with dtabaseteam"""
 
 
 def generate_cid() -> str:
@@ -12,7 +12,8 @@ def generate_tax_no(text: str) -> str:
 
     patterns = [
         r"DE\d{9}",
-        r"DE\s*\d{3}\s*\d{3}\s*\d{3}",]  # catches DE813788050  and DE813 788 050 writing style
+        r"DE\s*\d{3}\s*\d{3}\s*\d{3}",
+    ]  # catches DE813788050  and DE813 788 050 writing style
     for pattern in patterns:
         match = re.search(pattern, text)
         if match:
