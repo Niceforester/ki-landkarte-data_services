@@ -1,5 +1,5 @@
 from bs4 import BeautifulSoup
-from .data_model import CrawlResult
+from extractor.extractor.data_model import CrawlResult
 
 
 def extract_plaintext(html: str) -> str:

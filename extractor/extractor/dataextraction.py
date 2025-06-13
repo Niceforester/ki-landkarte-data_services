@@ -1,4 +1,4 @@
-from .data_model import CrawlResult, ExtractorResult, ExtractedPage
+from extractor.extractor.data_model import CrawlResult, ExtractorResult, ExtractedPage
 from .parser import extract_plaintext, crawlresult_find_impressum
 from .extract_utility import (
     generate_cid,
@@ -21,7 +21,7 @@ def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult:
             return ExtractorResult(
                 cid="not Mitteldeutschland",
                 tax_no="not Mitteldeutschland",
-                pages="false",
+                pages=[],
             )
 
         # iterate through all searched subwebsites

@@ -7,7 +7,7 @@ def generate_cid() -> str:
     return "1"
 
 
-def generate_tax_no(text: str) -> str | None:
+def generate_tax_no(text: str) -> str:
     """Extracts a German tax number (USt-ID) from text, if present and written in one of those two formats"""
 
     patterns = [
@@ -18,7 +18,7 @@ def generate_tax_no(text: str) -> str | None:
         match = re.search(pattern, text)
         if match:
             return match.group(0)  # return first matched part
-    return None
+    return "not found"
 
 
 # known Mitteldeutschland beginning of post codes
