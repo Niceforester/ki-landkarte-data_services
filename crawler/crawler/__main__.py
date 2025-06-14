@@ -1,6 +1,8 @@
 import sys
 import json
+
 import requests
+from requests.exceptions import Timeout, ConnectionError
 from datetime import date
 import validators
 
@@ -57,9 +59,13 @@ def main(input_string):
                 "html": "str",
             }
             # Adding the HTMl content from the subpage
-            # html = requests.get('https://' + suburl) /// Check this !!!
-            html = requests.get(suburl)
-            page["html"] = html.text
+            try:
+                html = requests.get(suburl, timeout=20)
+                page["html"] = html.text
+            except Timeout: #Timeout-Handling after 20s
+                print(f"HTTPS request timeout for: {suburl}")
+            except ConnectionError:
+                print(f"Connection error fetching {suburl}")
             # Adding the subpage-Json to the List of pages in the CrawResult
             newCrawl["pages"].append(page)
 
