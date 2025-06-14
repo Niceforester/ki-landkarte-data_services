@@ -5,8 +5,6 @@ from extractor.extractor.data_model import CrawlResult, Page
 from dataclasses import asdict
 
 
-
-
 def main():
     """Load CrawlResult JSON, extract company data, print as JSON."""
     print("extracting...")
