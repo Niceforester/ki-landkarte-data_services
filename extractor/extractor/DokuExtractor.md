@@ -1,4 +1,4 @@
-# Extractor 
+# Extraktor 
 
 ## 1. Ziel
 Der Extractor dient dazu, aus einem gegebenen CrawlResult
@@ -7,7 +7,7 @@ zur Verfügung zu stellen. Beispiel Kupper.it
 
 
 ## 2. Diagramm
-
+```plantuml
 @startuml
 title Extraktor
 
@@ -66,5 +66,5 @@ DataExtraction ..> HtmlParser
 CLI_Main ..> DataExtraction
 
 @enduml
-
+```
 

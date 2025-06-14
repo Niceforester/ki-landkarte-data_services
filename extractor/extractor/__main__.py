@@ -4,10 +4,11 @@ from .dataextraction import extract_from_crawlresult
 from extractor.extractor.data_model import CrawlResult, Page
 from dataclasses import asdict
 
-"""Load CrawlResult JSON, extract company data, print as JSON."""
 
 
-def run():
+
+def main():
+    """Load CrawlResult JSON, extract company data, print as JSON."""
     print("extracting...")
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -36,4 +37,4 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    main()
