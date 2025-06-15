@@ -62,7 +62,7 @@ def main(input_string):
             try:
                 html = requests.get(suburl, timeout=20)
                 page["html"] = html.text
-            except Timeout: #Timeout-Handling after 20s
+            except Timeout:  # Timeout-Handling after 20s
                 print(f"HTTPS request timeout for: {suburl}")
             except ConnectionError:
                 print(f"Connection error fetching {suburl}")
