@@ -44,7 +44,7 @@ def main(input_url: str):
 
     # Going through the given URLs
     for url in urls_list_validated:
-        new_crawl : CrawlType = {
+        new_crawl: CrawlType = {
             "tld": url,
             "pages": [],
         }
@@ -52,14 +52,14 @@ def main(input_url: str):
         sub_pages = [url + "impressum"]
         # Going through the found subpages
         for suburl in sub_pages:
-            page : PageType= {
-                "url": suburl,  # Adding the Domain
-                "date": today,  # Adding the date
-                "html": "str",
-            }
             # Adding the HTMl content from the subpage
             try:
                 html = requests.get(suburl, timeout=20)
+                page: PageType = {
+                    "url": suburl,  # Adding the Domain
+                    "date": today,  # Adding the date
+                    "html": "",
+                }
                 page["html"] = html.text
             except Timeout:  # Timeout-Handling after 20s
                 print(f"HTTPS request timeout for: {suburl}")
