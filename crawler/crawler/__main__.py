@@ -5,9 +5,13 @@ import requests
 from requests.exceptions import Timeout, ConnectionError
 from datetime import date
 import validators
+from typing import List, Dict, Any
+
+PageType = Dict[str, str]
+CrawlType = Dict[str, Any]
 
 
-def main(input_string):
+def main(input_url: str):
     """
     This is the Crawler Mock API
     Before main an input.json document is unpacked.
@@ -20,40 +24,35 @@ def main(input_string):
     The CrawlResults get formatted to a Json formatted string.
     """
 
-    print("crawling...")
+    today_obj = date.today()
+    today = today_obj.strftime("%Y-%m-%d")
 
-    # The date of the crawling
-    todayObj = date.today()
-    today = todayObj.strftime("%Y-%m-%d")
-
-    # Json is transformed to a dictionary
-    urls_dict = json.loads(input_string)
+    # Json Input is transformed to a dictionary
+    urls_dict = json.loads(input_url)
 
     # list of URLs is extracted from the dictionary
     urls_list = urls_dict["urls"]
 
-    urls_list_validated = []
+    urls_list_validated: List[str] = []
     # Validate the URL and put it in a list of validated URLs
     for url in urls_list:
         if validators.url(url):
             urls_list_validated.append(url)
 
     # List of CrawlResults is initialised
-    CrawlResults = []
+    crawl_results: List[Dict] = []
 
     # Going through the given URLs
     for url in urls_list_validated:
-        # Making a new CrawResult-Json
-        newCrawl = {
-            "tld": url,  # Adding the Top-Level-Domain
+        new_crawl : CrawlType = {
+            "tld": url,
             "pages": [],
         }
         # Subpages are determined (further example: url + "newsletter")
-        subPages = [url + "impressum"]
+        sub_pages = [url + "impressum"]
         # Going through the found subpages
-        for suburl in subPages:
-            # Making a new pages-Json
-            page = {
+        for suburl in sub_pages:
+            page : PageType= {
                 "url": suburl,  # Adding the Domain
                 "date": today,  # Adding the date
                 "html": "str",
@@ -67,18 +66,18 @@ def main(input_string):
             except ConnectionError:
                 print(f"Connection error fetching {suburl}")
             # Adding the subpage-Json to the List of pages in the CrawResult
-            newCrawl["pages"].append(page)
+            new_crawl["pages"].append(page)
 
         # Adding the CrawlResult to the list of CrawlResults
-        CrawlResults.append(newCrawl)
+        crawl_results.append(new_crawl)
 
-    crawlResultString = []
+    crawl_result_string = []
     # Going through the list of CrawlResults
-    for CrawlResult in CrawlResults:
+    for CrawlResult in crawl_results:
         # Turning the CrawlResult into a Json-string
-        crawlResultString.append(json.dumps(CrawlResult))
+        crawl_result_string.append(json.dumps(CrawlResult))
 
-    return crawlResultString
+    return crawl_result_string
 
 
 if __name__ == "__main__":

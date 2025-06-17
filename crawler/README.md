@@ -8,4 +8,4 @@
 
 - `cd crawler`
 - `docker build -t crawlerapi .`
-- `docker run crawlerapi input.json´
+- `docker run crawlerapi input.json`
