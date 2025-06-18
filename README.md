@@ -12,7 +12,7 @@ Extractor:
 - `python extractor/extractor`
 
 Updater:
-- `python updater/updater`
+- siehe [updater/README.md](updater/README.md)
 
 ## Entwicklung
 
