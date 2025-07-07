@@ -12,7 +12,7 @@ Das Docker-Image wird aus dem Projektverzeichnis erstellt:
 - `docker build -f extractor/Dockerfile -t extractor .`
 
 Ausführen mit Eingabe
-- `docker run --rm extractor --file extractor/tests/assets/crawlresult_kupper_imprint.json`
+- `docker run --rm --network=ds extractor --file extractor/tests/assets/crawlresult_kupper_imprint.json`
 
 ### Tips: 
 

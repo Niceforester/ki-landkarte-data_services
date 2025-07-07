@@ -1,10 +1,24 @@
 # Data Services für Mitteldeutsche KI-Landkarte
 
-## Installation
+## Ausführen
 
-- Python 3.12
-- `pip install -r requirements.txt`
- 
+### Alle Services
+
+Start:
+- `docker compose up --build -d`
+
+Stop:
+- `docker compose down`
+
+
+### Einzelne Services
+
+Ein Dockernetzwerk starten:
+- `docker network create ds`
+
+RabbitMQ Container starten:
+- `docker run --rm -it -d -p 15672:15672 -p 5672:5672 --network=ds --name rabbitmq rabbitmq:3-management`
+
 Crawler:
 - siehe [crawler/README.md](crawler/README.md)
 
@@ -16,6 +30,7 @@ Updater:
 
 ## Entwicklung
 
+- Python 3.12
 - Empfohlene IDE: [PyCharm](https://www.jetbrains.com/pycharm/)
 - Einrichtung der Git Hooks
 
