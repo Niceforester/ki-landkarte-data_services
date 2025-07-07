@@ -2,14 +2,12 @@
 
 ## Ausführen
 
-- `python -m updater input.json`
+- `python -m updater.updater updater/input.json`
 
 ## Build Container
 
-- `docker build -t updater .`
+- `docker build -t updater -f updater/Dockerfile .`
 
 ## Start Container
 
-- `docker run --rm updater input.json`
-
-
+- `docker run --rm --network=ds updater updater/input.json`
