@@ -19,5 +19,4 @@ build:
     - docker build -t $IMAGE_TAG_UPDATER -f updater/Dockerfile .
     - docker push $IMAGE_TAG_UPDATER
   rules:
-    - when: always
     - if: $CI_COMMIT_BRANCH == "main"
