@@ -6,7 +6,7 @@
 - `pip install -r requirements.txt`
  
 Crawler:
-- `python crawler/crawler`
+- siehe [crawler/README.md](crawler/README.md)
 
 Extractor:
 - `python extractor/extractor`
