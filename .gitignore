@@ -272,5 +272,9 @@ fabric.properties
 # Android studio 3.1+ serialized cache file
 .idea/caches/build_file_checksums.ser
 
+# Extractor Result
+extractor/extractor/extracted_results.json
+extractor/tests/assets/extracted_results.json
+# mac os hidden file
 .DS_Store
 /crawler/crawler/crawl_results.json

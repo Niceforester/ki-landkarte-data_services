@@ -2,7 +2,6 @@ from datetime import datetime
 from pydantic import BaseModel
 
 
-# ==data models==
 class Page(BaseModel):
     """
     represents single crawled web page

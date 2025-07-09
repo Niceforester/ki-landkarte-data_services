@@ -9,8 +9,8 @@ Crawler:
 - siehe [crawler/README.md](crawler/README.md)
 
 Extractor:
-- `python extractor/extractor`
-
+- siehe [extractor/README.md](extractor/README.md)
+  
 Updater:
 - siehe [updater/README.md](updater/README.md)
 

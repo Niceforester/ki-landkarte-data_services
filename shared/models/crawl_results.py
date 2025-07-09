@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from typing import List
 
-from shared.models.page import Page
+from .page import Page
 
 
 class CrawlResult(BaseModel):

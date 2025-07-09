@@ -1,5 +1,22 @@
 # Extractor für Mitteldeutsche KI-Landkarte
 
 ## Ausführen
+Dem Extractor wird ein `CrawlResult` übergeben, welche vom Crawler erzeugt wird.
+Dieses wird als JSON-Datei übergeben.
 
-- `python extractor/extractor`
+Aufruf des Extractors mit Testdaten als Eingabe:
+- `python -m extractor.extractor --file extractor/tests/assets/crawlresult_kupper_imprint.json`
+
+## Docker
+Das Docker-Image wird aus dem Projektverzeichnis erstellt:
+- `docker build -f extractor/Dockerfile -t extractor .`
+
+Ausführen mit Eingabe
+- `docker run --rm extractor --file extractor/tests/assets/crawlresult_kupper_imprint.json`
+
+### Tips: 
+
+- Eingaben nach `--file` müssen relativ angegeben werden. 
+- Beispiel:
+  - Wenn `tests/assets/data.json` verwendet werden soll, im Container `extractor/tests/assets/data.json` angeben.
+ - sudo wird ggf. benötigt, um den Dockercontainer zu starten
