@@ -1,0 +1,22 @@
+stages:
+  - build
+
+build:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    IMAGE_TAG_CRAWLER: $CI_REGISTRY_IMAGE/crawler:$CI_COMMIT_REF_SLUG
+    IMAGE_TAG_EXTRACTOR: $CI_REGISTRY_IMAGE/extractor:$CI_COMMIT_REF_SLUG
+    IMAGE_TAG_UPDATER: $CI_REGISTRY_IMAGE/updater:$CI_COMMIT_REF_SLUG
+  script:
+    - echo $CI_REGISTRY_PASSWORD | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+    - docker build -t $IMAGE_TAG_CRAWLER -f crawler/Dockerfile .
+    - docker push $IMAGE_TAG_CRAWLER
+    - docker build -t $IMAGE_TAG_EXTRACTOR -f extractor/Dockerfile .
+    - docker push $IMAGE_TAG_EXTRACTOR
+    - docker build -t $IMAGE_TAG_UPDATER -f updater/Dockerfile .
+    - docker push $IMAGE_TAG_UPDATER
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"

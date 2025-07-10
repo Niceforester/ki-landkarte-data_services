@@ -4,6 +4,9 @@ stages:
 validate:
   stage: validate
   script:
+    - python -m venv .venv
+    - source .venv/bin/activate
+    - pip install -r requirements.txt
     - ./scripts/validate.sh
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"

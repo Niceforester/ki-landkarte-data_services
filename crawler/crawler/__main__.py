@@ -9,7 +9,7 @@ def main():
     argparse maybe implement several arguments
     """
     parser = argparse.ArgumentParser()
-    parser.add_argument("--file", help="Path to JSON file")
+    parser.add_argument("--file", help="Path to JSON file", required=True)
     args, _ = parser.parse_known_args()
 
     if args.file is not None:

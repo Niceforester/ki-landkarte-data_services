@@ -1,0 +1,42 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+       - rabbitmq_data:/var/lib/rabbitmq
+  crawler:
+    build:
+      context: .
+      dockerfile: crawler/Dockerfile
+    container_name: crawler
+    depends_on:
+      rabbitmq:
+          condition: service_healthy
+  extractor:
+    build:
+      context: .
+      dockerfile: extractor/Dockerfile
+    container_name: extractor
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+  updater:
+    build:
+      context: .
+      dockerfile: updater/Dockerfile
+    container_name: updater
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  rabbitmq_data:

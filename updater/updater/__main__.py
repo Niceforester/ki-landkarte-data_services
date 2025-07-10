@@ -18,23 +18,26 @@ def main():
     parser = argparse.ArgumentParser(
         description="Mock-Updater: Convert ExtractorResult to CompanyModel"
     )
-    parser.add_argument("input_file", help="Path to JSON file with ExtractorResult")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--file", help="Path to JSON file with ExtractorResult", required=True
+    )
+    args, _ = parser.parse_known_args()
 
-    # Load extractor result
-    extractor_result = load_extractor_result(args.input_file)
+    if args.file is not None:
+        # Load extractor result
+        extractor_result = load_extractor_result(args.file)
 
-    # Validate input
-    is_valid, errors = validate_extractor_result(extractor_result)
-    if not is_valid:
-        print("Validation failed:")
-        for error in errors:
-            print(f" - {error}")
-        exit(1)
+        # Validate input
+        is_valid, errors = validate_extractor_result(extractor_result)
+        if not is_valid:
+            print("Validation failed:")
+            for error in errors:
+                print(f" - {error}")
+            exit(1)
 
-    # Create and print company model
-    company_model = create_company_model(extractor_result)
-    print(json.dumps(company_model, indent=2))
+        # Create and print company model
+        company_model = create_company_model(extractor_result)
+        print(json.dumps(company_model, indent=2))
 
 
 if __name__ == "__main__":

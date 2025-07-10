@@ -2,9 +2,22 @@
 
 ## Ausführen
 
+Dem Crawler wird eine Liste an Url's in Form einer JSON übergeben. Die Struktur der Datei folgt dabei diesem Schema:
+```json
+{
+  "urls": [
+    "str"
+  ]
+}
+```
+
+Aufruf des Crawlers mit Testdaten als Eingabe:
 - `python -m crawler.crawler --file crawler/input.json`
 
-## Dockerfile
+### Docker
 
-- `docker build -f crawler/Dockerfile -t crawlerapi .`
-- `docker run crawlerapi --file crawler/input.json`
+Bauen des Images:
+- `docker build -f crawler/Dockerfile -t crawler .`
+
+Starten des Containers:
+- `docker run --rm --network=ds crawler --file crawler/input.json`

@@ -2,14 +2,15 @@
 
 ## Ausführen
 
-- `python -m updater input.json`
+Dem Updater wird ein [`ExtractorResult`](https://gitlab.dit.htwk-leipzig.de/ki-landkarte/doc/-/blob/main/Implementierung/Architektur.adoc?ref_type=heads#user-content-extractorresult) in Form einer JSON übergeben, welches vom Extractor erstellt wird.
 
-## Build Container
+Aufruf des Updaters mit Testdaten als Eingabe:
+- `python -m updater.updater --file updater/input.json`
 
-- `docker build -t updater .`
+### Docker
 
-## Start Container
+Bauen des Images:
+- `docker build -t updater -f updater/Dockerfile .`
 
-- `docker run --rm updater input.json`
-
-
+Starten des Containers:
+- `docker run --rm --network=ds updater --file updater/input.json`
