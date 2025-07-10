@@ -19,6 +19,11 @@ Ein Dockernetzwerk starten:
 RabbitMQ Container starten:
 - `docker run --rm -it -d -p 15672:15672 -p 5672:5672 --network=ds --name rabbitmq rabbitmq:3-management`
 
+Das RabbitMQ Dashboard ist anschließend under folgender Url erreichbar:
+- [`127.0.0.1:15672`](http://127.0.0.1:15672/)
+- Username: `guest`
+- Password: `guest`
+
 Crawler:
 - siehe [crawler/README.md](crawler/README.md)
 
