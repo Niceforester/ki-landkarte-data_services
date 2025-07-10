@@ -24,6 +24,19 @@ Das RabbitMQ Dashboard ist anschließend under folgender Url erreichbar:
 - Username: `guest`
 - Password: `guest`
 
+Die folgenden Fehlermeldungen der Data Services werden erwartet:
+```
+updater    | usage: __main__.py [-h] --file FILE
+updater    | __main__.py: error: the following arguments are required: --file
+crawler    | usage: __main__.py [-h] --file FILE
+crawler    | __main__.py: error: the following arguments are required: --file
+extractor  | usage: __main__.py [-h] --file FILE
+extractor  | __main__.py: error: the following arguments are required: --file
+updater exited with code 2
+crawler exited with code 2
+extractor exited with code 2
+```
+
 Crawler:
 - siehe [crawler/README.md](crawler/README.md)
 
