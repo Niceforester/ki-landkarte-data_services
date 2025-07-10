@@ -16,8 +16,8 @@ Aufruf des Crawlers mit Testdaten als Eingabe:
 
 ### Docker
 
-Bauen des Containers:
+Bauen des Images:
 - `docker build -f crawler/Dockerfile -t crawler .`
 
 Starten des Containers:
-- `docker run crawler --file crawler/input.json`
+- `docker run --rm --network=ds crawler --file crawler/input.json`

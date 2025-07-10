@@ -9,7 +9,7 @@ Aufruf des Updaters mit Testdaten als Eingabe:
 
 ### Docker
 
-Bauen des Containers:
+Bauen des Images:
 - `docker build -t updater -f updater/Dockerfile .`
 
 Starten des Containers:
