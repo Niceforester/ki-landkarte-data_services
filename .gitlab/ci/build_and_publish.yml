@@ -18,7 +18,5 @@ build_and_publish:
     - docker push $IMAGE_TAG_EXTRACTOR
     - docker build -t $IMAGE_TAG_UPDATER -f updater/Dockerfile .
     - docker push $IMAGE_TAG_UPDATER
-  trigger:
-    project: ki-landkarte/deployment
   rules:
     - if: $CI_COMMIT_BRANCH == "main"

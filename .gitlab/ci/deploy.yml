@@ -1,0 +1,10 @@
+stages:
+  - deploy
+
+deploy:
+  stage: deploy
+  trigger:
+    project: ki-landkarte/deployment
+  rules:
+    - when: always
+    - if: $CI_COMMIT_BRANCH == "main"
