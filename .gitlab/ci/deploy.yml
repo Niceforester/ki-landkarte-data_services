@@ -5,7 +5,6 @@ deploy:
   stage: deploy
   trigger:
     project: ki-landkarte/deployment
-    branch: feature/doc#60-deployment-pipeline
+    branch: main
   rules:
-    - when: always
     - if: $CI_COMMIT_BRANCH == "main"
