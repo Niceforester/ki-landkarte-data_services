@@ -1,4 +1,7 @@
+from urllib.parse import urljoin
+
 import requests
+from bs4 import BeautifulSoup, Tag
 from requests.exceptions import Timeout, ConnectionError, HTTPError, RequestException
 import logging
 from shared.models.page import Page
@@ -15,8 +18,10 @@ def get_html(url) -> Page | None:
     :param url: URL to crawl
     :return: Page or None
     """
+    headers = {"User-Agent": "Mitteldeutsche-KI-Landkarte"}
+
     try:
-        response = requests.get(url, timeout=2)
+        response = requests.get(url, headers=headers, timeout=2)
         response.raise_for_status()
         if response.text:
             page = Page(
@@ -53,3 +58,25 @@ def validate(urls: list[str]) -> list[str]:
             urls_list_validated.append(url)
     # Do something with the invalid URLs? Feedback to the database?
     return urls_list_validated
+
+
+def find_links(page: Page) -> list[str]:
+    """
+    Gets all the links from a page. Collects them in a set, so there are no duplicates.
+    :param page: Page to get links from
+    :return: List of links
+    """
+    html = page.content
+    url = page.url
+    # Collection as a set, for no duplicates
+    urls = set()
+
+    soup = BeautifulSoup(html, "html.parser")
+    for link in soup.find_all("a"):
+        if isinstance(link, Tag):
+            path = link.get("href")
+            if isinstance(path, str):
+                if path and path.startswith("/"):
+                    path = urljoin(url, path)
+                urls.add(path)
+    return list(urls)

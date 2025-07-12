@@ -1,10 +1,15 @@
 import json
-from crawler.crawler.visit_web import get_html, validate
+from crawler.crawler.visit_web import get_html, validate, find_links
 from typing import List
 from shared.models.crawl_results import CrawlResult
 
+import logging
 
-def crawl(input_urls: str) -> List[str]:
+# Turn on logging with flag --log to see how many URLs are given/validated/found/crawled
+logger = logging.getLogger(__name__)
+
+
+def crawl(input_urls: str) -> List[CrawlResult]:
     """
     Takes a list of URLs (json formatted string) and crawls them.
     Gives back a list of CrawlResults (json formatted string).
@@ -12,7 +17,7 @@ def crawl(input_urls: str) -> List[str]:
     The CrawlResult holds the top-level-domain, the date of the crawl and
     a list of Pages, where the sub-url and the crawled HTML is saved.
     :param input_urls: URLs to crawl in a JSON formatted string
-    :return: List of CrawlResults as a string
+    :return: List of CrawlResults
     """
 
     # Json Input is transformed to a dictionary
@@ -27,6 +32,8 @@ def crawl(input_urls: str) -> List[str]:
     # check the url syntax and put it in a list of validated URLs
     urls_valid: List[str] = validate(urls_list)
 
+    logging.info(f"Valid URLs: {len(urls_valid)}")
+
     # List of CrawlResults is initialised
     crawl_results_list: List[CrawlResult] = []
 
@@ -36,12 +43,20 @@ def crawl(input_urls: str) -> List[str]:
         first_page = get_html(top_url)
         if first_page is not None:
             new_crawl = CrawlResult(tld=top_url, pages=[])
-            # Adding the subpage-Json to the List of pages in the CrawResult
+
+            # Adding the main-page to the List of pages in the CrawResult
             new_crawl.pages.append(first_page)
-            # Mock implementation: subpages are determined (further example: url + "newsletter") implemented in #17
-            sub_urls: List[str] = [top_url + "impressum"]
+
+            # Subpages are determined (further example: url + "newsletter") implemented in #17
+            sub_urls: List[str] = find_links(first_page)
+
+            logging.info(f"Found Sub-URLs of {top_url}: {len(sub_urls)}")
+
             # check the url syntax and put it in a list of validated URLs
             sub_urls_valid: List[str] = validate(sub_urls)
+
+            logging.info(f"Valid Sub-URLs of {top_url}: {len(sub_urls_valid)}")
+
             # Going through the sub-urls
             for sub_url in sub_urls_valid:
                 # Getting the HTMl content from the subpage
@@ -50,13 +65,9 @@ def crawl(input_urls: str) -> List[str]:
                     # Adding the subpage-Json to the List of pages in the CrawResult
                     new_crawl.pages.append(sub_page)
 
+            logging.info(f"All Crawled Pages of {top_url}: {len(new_crawl.pages)}")
+
             # Adding not empty CrawlResult to the list of CrawlResults
             crawl_results_list.append(new_crawl)
 
-    crawl_results_string: List[str] = []
-    # Going through the list of CrawlResults
-    for crawl_result in crawl_results_list:
-        # Turning the CrawlResult into a Json-string
-        crawl_results_string.append(crawl_result.model_dump_json())
-
-    return crawl_results_string
+    return crawl_results_list

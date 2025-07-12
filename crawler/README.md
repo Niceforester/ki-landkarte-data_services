@@ -14,6 +14,9 @@ Dem Crawler wird eine Liste an Url's in Form einer JSON übergeben. Die Struktur
 Aufruf des Crawlers mit Testdaten als Eingabe:
 - `python -m crawler.crawler --file crawler/input.json`
 
+Aufruf mit Logging.info (Anzahl der URLs die verarbeitet werden):
+- `python -m crawler.crawler --file crawler/input.json --log`
+
 ### Docker
 
 Bauen des Images:

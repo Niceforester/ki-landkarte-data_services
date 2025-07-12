@@ -1,10 +1,12 @@
 from unittest.mock import patch, MagicMock, Mock
 
 from crawler.crawler.crawl import crawl
+from crawler.crawler.visit_web import get_html, validate, find_links
+from shared.models.crawl_results import CrawlResult
+from shared.models.page import Page
+
 from datetime import datetime
 import json
-
-from crawler.crawler.visit_web import get_html, validate
 from requests.exceptions import Timeout, ConnectionError, HTTPError, RequestException
 import logging
 
@@ -28,32 +30,41 @@ def test_crawl_mocked_requests(mock_get):
     result = crawl(test_data)
 
     assert isinstance(result, list)
-    assert isinstance(result[0], str)
+    assert isinstance(result[0], CrawlResult)
     assert len(result) == len(urls_list["urls"])
 
-    result_dict = json.loads(result[0])
-
+    crawl_result = result[0]
     # Check the top-level domain
-    assert result_dict["tld"] == "https://example.com/"
+    assert crawl_result.tld == "https://example.com/"
     # Check pages
-    for page in result_dict["pages"]:
+    for page in crawl_result.pages:
         # Check the URL
-        assert isinstance(page["url"], str)
-        assert "https://example.com/" in page["url"]
+        assert isinstance(page.url, str)
+        assert "https://example.com/" in page.url
         # Check the date of the crawl
-        assert "date" in page
-        page_date = datetime.fromisoformat(page["date"])
+        assert page.date is not None
         now = datetime.today()
-        assert abs((now - page_date).total_seconds()) < 5
+        assert abs((now - page.date).total_seconds()) < 5
         # Check if Mock-HTML was returned
-        assert isinstance(page["content"], str)
-        assert "Mock content" in page["content"]
+        assert isinstance(page.content, str)
+        assert "Mock content" in page.content
 
 
 def test_crawl_empty():
     # Tests the empty input
     test_data = """{
         "urls": []}"""
+
+    result = crawl(test_data)
+
+    assert isinstance(result, list)
+    assert len(result) == 0
+
+
+def test_crawl_invalid_json():
+    # Tests the empty input
+    test_data = """{
+        "invalid": []}"""
 
     result = crawl(test_data)
 
@@ -139,3 +150,25 @@ def test_get_html_request_exception(mock_get, caplog):
         in caplog.text
     )
     assert result is None
+
+
+def test_find_links():
+    test_data: Page = Page(
+        url="https://www.example.com",
+        date=datetime(2001, 2, 3, 4, 5, 6),
+        content="""<a href="https://www.example.com/impressum">Impressum</a>
+                            <a href="/news">News</a> 
+                            <a href="/news">News</a> 
+                            <a href="/news">News</a> 
+                            <a href="invalid">Invalid</a> """,
+    )
+    urls = find_links(test_data)
+    assert isinstance(urls, list)
+
+    # Check if there are no duplicates
+    urls_set = set(urls)
+    assert len(urls_set) == len(urls)
+
+    assert "https://www.example.com/impressum" in urls
+    assert "https://www.example.com/news" in urls
+    assert "invalid" in urls
