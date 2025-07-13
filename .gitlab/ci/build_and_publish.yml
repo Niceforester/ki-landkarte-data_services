@@ -1,8 +1,8 @@
 stages:
-  - build
+  - build_and_publish
 
-build:
-  stage: build
+build_and_publish:
+  stage: build_and_publish
   image: docker:latest
   services:
     - docker:dind

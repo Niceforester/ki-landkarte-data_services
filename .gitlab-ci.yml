@@ -1,10 +1,12 @@
 stages:
   - validate
   - test
-  - build
+  - build_and_publish
+  - deploy
 
 include:
   - .gitlab/ci/common.yml
   - .gitlab/ci/validate.yml
   - .gitlab/ci/test.yml
   - .gitlab/ci/build_and_publish.yml
+  - .gitlab/ci/deploy.yml
