@@ -1,7 +1,6 @@
 import argparse
 import asyncio
 import json
-
 from shared.models.company_model import CompanyModel
 from shared.models.extractor_result import ExtractorResult
 from .input import load_extractor_result
@@ -27,9 +26,9 @@ async def update(task: str) -> str:
     """
 
     task_json: dict = json.loads(task)
-
+    extractor_result = ExtractorResult(**task_json)
     # Validate input
-    is_valid, errors = validate_extractor_result(task_json)
+    is_valid, errors = validate_extractor_result(extractor_result)
     if not is_valid:
         print("Validation failed:")
         for error in errors:
@@ -37,7 +36,7 @@ async def update(task: str) -> str:
         raise Exception("Validation failed.")
 
     # Create and print company model
-    company_model: CompanyModel = create_company_model(ExtractorResult(**task_json))
+    company_model: CompanyModel = create_company_model(extractor_result)
 
     return company_model.model_dump_json()
 
@@ -56,8 +55,11 @@ def main():
         # Load extractor result for testing
         try:
             extractor_result = load_extractor_result(args.file)
-            cm: str = asyncio.run(update(json.dumps(extractor_result)))
-            print(json.dumps(cm, indent=2))
+
+            # only update if extractor_result is a valid json
+            if extractor_result:
+                cm: str = asyncio.run(update(json.dumps(extractor_result)))
+                print(json.dumps(cm, indent=2, ensure_ascii=False))
         except Exception as e:
             print("Failed to load extractor result:", e)
     else:

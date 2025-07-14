@@ -15,7 +15,7 @@ class Contact(BaseModel):
         email (str): email address.
     """
 
-    contactPartner: str
+    contact_partner: str
     street: str
     no: str
     zip: str

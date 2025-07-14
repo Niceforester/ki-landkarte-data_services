@@ -2,7 +2,7 @@ import os
 
 import requests
 
-from fastapi import status
+from fastapi import status  # type: ignore
 from requests.exceptions import Timeout, ConnectionError, HTTPError, RequestException
 
 import logging

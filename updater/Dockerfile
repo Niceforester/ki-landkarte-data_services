@@ -6,6 +6,8 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
+RUN python -m spacy download de_core_news_md
+
 COPY . .
 
 ENTRYPOINT ["python", "-m", "updater.updater"]

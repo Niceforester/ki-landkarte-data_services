@@ -12,7 +12,7 @@ def generate_cid() -> str:
 def extract_tax_no(text: str) -> str | None:
     """
     Extracts a German tax number (USt-ID) from text, if present and formatted as DE813788050 or DE813 788 050 for example.
-     Args:
+    Args:
         text str: full page content as string.
 
     Returns:

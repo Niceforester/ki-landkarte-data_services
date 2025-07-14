@@ -277,4 +277,6 @@ extractor/extractor/extracted_results.json
 extractor/tests/assets/extracted_results.json
 # mac os hidden file
 .DS_Store
+
+updater/updater/llm_support/llm_log.json
 /crawler/crawler/crawl_results.json

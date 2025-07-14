@@ -1,84 +1,123 @@
 import re
-
-
+from typing import List
+import lorem  # type: ignore
+from shared.models.use_case import UseCase
+from updater.updater.contactextraction.contact_extraction_utility import (
+    extract_company_name,
+)
+from updater.updater.contactextraction.contact_extraction import ContactExtractor
+from datetime import datetime
 from shared.models.company_model import CompanyModel
-from shared.models.contact import Contact
 from shared.models.extractor_result import ExtractorResult
 from shared.models.reference import Reference
 from shared.models.url_collection import URLCollection
-from shared.models.use_case import UseCase
+from .url_classification_methods_url import URLClassifier
+
+
+def map_category_key(classified: dict) -> dict:
+    """
+    Translate urls from URLClassifier → URLCollection-Schema.
+
+    Args:
+        classified: returns from URLClassifier
+
+    Returns:
+        Dict with keys 'main', 'career', 'news'
+    """
+    return {
+        "main": classified.get("main") or "https://example.com/main",
+        "career": classified.get("karriere") or "https://example.com/main",
+        "news": classified.get("news") or "https://example.com/main",
+    }
 
 
 def create_company_model(extractor_result: ExtractorResult) -> CompanyModel:
     """
-    Create a mock CompanyModel dictionary based on the given ExtractorResult.
+    Create a complete company-model dictionary from an ExtractorResult.
 
     Args:
-        extractor_result (dict): ExtractorResult dictionary containing keys like 'cid', 'tax_no', and 'pages'.
+    extractor_result dict: ExtractorResult for website
 
     Returns:
-        dict: A CompanyModel dictionary populated with mock data and some fields from the extractor_result.
+    dict: CompanyModel with extracted and mocked data.
     """
+    # fallback for ExtractoRresult saved as dict
+    if isinstance(extractor_result, dict):
+        # convert to ExtractorResult-Model
+        extractor_result = ExtractorResult(**extractor_result)
+
+    all_content = " ".join(p.content or "" for p in extractor_result.pages)
+
+    # extract company name from content
+    company_name = (
+        extract_company_name(all_content, extractor_result.pages[0].url) or ""
+    )
+
+    # classify url
+    classifier = URLClassifier()
+    category_map: dict = {}
+    for p in extractor_result.pages:
+        # categorize each page
+        label = classifier.classify_url_all_methods(p.model_dump())
+        # label mus be new to add page
+        if label and label not in category_map:
+            category_map[label] = p.url
+    urls = URLCollection(**map_category_key(category_map))
+
+    # Immer gültige Strings übergeben
+    urls = URLCollection(**map_category_key(category_map))
+    # contact model
+    contact = ContactExtractor.extract_contact_from_extractorresult(
+        ContactExtractor, extractor_result
+    )
+
+    # mock
+    use_cases: List[UseCase] = [
+        UseCase(
+            title=lorem.get_word(count=3),
+            description=lorem.get_paragraph(),
+            references=[
+                Reference(
+                    url="https://www.example.com/referenzen",
+                    company_name=lorem.get_word(count=2),
+                ),
+            ],
+        )
+    ]
+
+    # return populated CompanyModel
     return CompanyModel(
         cid=extractor_result.cid,
         tax_no=extractor_result.tax_no,
-        urls=URLCollection(
-            main="https://www.kupper-it.com/",
-            career="https://jobs.kupper-it.com/",
-            news="https://news.kupper-it.com/",
-        ),
-        logo="https://www.kupper-it.com/logo.png",
-        name="Kupper IT",
-        tags=["KI", "Leipzig", "Cloud Computing"],
-        description_long="In Deutschland gehostet - Unsere flexiblen und innovativen IT-Lösungen für ihre Cloud Computing-Anwendung!",
-        description_short="KUPPER IT GmbH – Ihr IT Unternehmen in Mitteldeutschland",
-        use_cases=[
-            UseCase(
-                title="Haus der Sorben setzt auf die Swyx Cloud-Telefonie des Herstellers enreach",
-                description="Nach einer ausführlichen Beratung durch das Team der INFOTECH hat für das Haus der Sorben in Bautzen sowie das Haus der Wenden in Cottbus sowie allen weiteren Standorten die Festnetztelefonanlage in die Swyx-Cloud-Plattform überführt. Mithilfe der modernen Cloud-Telefonie wurden moderne Home-Office-Arbeitsplätze geschaffen und die IT-Infrastruktur verschlankt. In der Vorbereitung wurde dafür ein ausführlicher Migrationsplan erstellt, damit der Übergang von dem einen in das andere System so geräuschlos wie möglich vonstattengehen konnte. Zudem hat das INFOTECH-Team mittels Monitoring die Weiterentwicklung der Telefonanlage im Blick, da perspektivisch betrachtet noch weitere Standorte an die Swyx-Plattform angebunden werden sollen.",
-                references=[
-                    Reference(
-                        url="https://www.kupper-it.com/referenzen/uebersicht/haus-der-sorben",
-                        company_name="Die Stiftung für das sorbische Volk",
-                    )
-                ],
-            ),
-            UseCase(
-                title="Digitale Transformation im Dienste der Gemeinnützigkeit - Diakonieverein setzt auf IT-Betrieb in der Cloud",
-                description="Der Verein benötigte einen erfahrenen Partner an seiner Seite, der den kompletten IT-Betrieb übernimmt, den Status sämtlicher Hard- sowie Software beziehungsweise Applikationen überprüft und stetig aktuell hält, wie auch den bestehenden Updatestau abbaut. Es galt dabei, sowohl den neuen strategischen Ausrichtungen und den Zielen des Vereinsvorstandes als auch dem Workflow der Mitarbeitenden gerecht zu werden. Zudem sollte die IT-Sicherheit und -Struktur verbessert werden. Dafür hat das Team von KUPPER IT sämtliche Systeme in die KUPPER IT Data Center und Cloud-Umgebung überführt und eine ausführliche Endgerätebetreuung inklusive User-Help-Desk eingerichtet. Darüber hinaus wurde ein Backup- und Disaster-Recovery-Plan erstellt wie auch umgesetzt, um die Ausfallsicherheit des IT-Betriebs zu gewährleisten.",
-                references=[
-                    Reference(
-                        url="https://www.kupper-it.com/referenzen/uebersicht/diakonie-bitterfeld-wolfen",
-                        company_name="Diakonie Bitterfeld-Wolfen-Gräfenhainichen",
-                    )
-                ],
-            ),
+        urls=urls,
+        logo="https://www.example.com/logo.png",
+        name=company_name,
+        tags=[
+            lorem.get_word(count=1),
+            lorem.get_word(count=1),
+            lorem.get_word(count=1),
         ],
+        description_long=lorem.get_paragraph(),
+        description_short=lorem.get_paragraph(),
+        use_cases=use_cases,
         references=[
             Reference(
-                url="https://www.lucky-bike.de/fahrrad-chemnitz/",
-                company_name="LUCKY BIKE",
+                url="https://www.example.com/referenzen",
+                company_name=lorem.get_word(count=2),
             )
         ],
-        contact=Contact(
-            contactPartner="Dipl. - Ing. Andreas Kupper",
-            street="Prager Straße",
-            no="15",
-            zip="04103 Leipzig",
-            city="Leipzig",
-            phone="+49 341 305 36 0",
-            email="info(at)kupper-it.com",
-        ),
-        last_update=extractor_result.pages[0].date,
+        contact=contact,
+        last_update=datetime.today(),
         key_facts=[
-            "25 Jahre Markterfahrung",
-            "effiziente Lösungen für die Digitalisierung",
-            "Top Companys auf Kununu, auch im Jahr 2024",
+            lorem.get_word(count=2),
+            lorem.get_word(count=2),
         ],
     )
 
 
-def validate_extractor_result(extractor_result):
+def validate_extractor_result(
+    extractor_result: ExtractorResult,
+) -> tuple[bool, list[str]]:
     """
     Validate the structure and content of an ExtractorResult dictionary.
 
@@ -93,27 +132,25 @@ def validate_extractor_result(extractor_result):
     errors = []
 
     # 1. check CID
-    cid = extractor_result.get("cid", "").strip()
+    cid = extractor_result.cid
     if not cid:
-        errors.append("error: 'cid' is empty or missing.")
+        errors.append("error: 'cid' is empty.")
 
     # 2. check Tax number (Format: DE + 9 Numbers)
-    tax_no = extractor_result.get("tax_no", "").replace(" ", "")
+    tax_no = extractor_result.tax_no
     if not re.match(r"^DE\d{9}$", tax_no):
-        errors.append(
-            f"error: 'tax_no' is invalid – '{extractor_result.get('tax_no', '')}'"
-        )
+        errors.append(f"error: 'tax_no' is invalid – '{extractor_result.tax_no}'")
 
     # 3. check Pages and Content
-    pages = extractor_result.get("pages", [])
+    pages = extractor_result.pages
     if not pages:
-        errors.append("error: 'pages' is empty or missing.")
+        errors.append("error: 'pages' is empty.")
     else:
         for i, page in enumerate(pages):
-            content = page.get("content", "").strip()
+            content = page.content
             if not content:
                 errors.append(f"error: 'content' on page {i + 1} is empty.")
 
     if errors:
         return False, errors
-    return True, None
+    return True, []
