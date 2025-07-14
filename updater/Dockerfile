@@ -9,3 +9,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 ENTRYPOINT ["python", "-m", "updater.updater"]
+
+ENV RABBITMQ_HOST="rabbitmq"

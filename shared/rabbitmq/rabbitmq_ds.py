@@ -1,0 +1,129 @@
+import asyncio
+import os
+
+import aio_pika
+from aio_pika import connect_robust
+from aio_pika.abc import AbstractRobustConnection, AbstractRobustChannel
+from typing import Callable, Awaitable, cast
+from tenacity import retry, wait_fixed, stop_never
+
+
+from aiormq import ChannelClosed, AMQPConnectionError
+import logging
+import sys
+
+logging.basicConfig(
+    level=logging.INFO,
+    stream=sys.stdout,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+)
+
+logger = logging.getLogger(__name__)
+
+RABBITMQ_USERNAME = os.getenv("RABBITMQ_USERNAME", "guest")
+RABBITMQ_PASSWORD = os.getenv("RABBITMQ_PASSWORD", "guest")
+RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "localhost")
+RABBITMQ_URL = f"amqp://{RABBITMQ_USERNAME}:{RABBITMQ_PASSWORD}@{RABBITMQ_HOST}/"
+
+
+@retry(wait=wait_fixed(5), stop=stop_never)
+async def get_rabbitmq_connection(retry_delay: int = 5) -> AbstractRobustConnection:
+    """
+    Establish and return a robust connection to RabbitMQ.
+
+    :return: A robust aio_pika connection instance.
+    """
+    return await connect_robust(RABBITMQ_URL)
+
+
+async def get_channel() -> AbstractRobustChannel:
+    """
+    Establish and return a channel from a robust connection to RabbitMQ.
+    Connect Close and Reconnect logging to the connection.
+
+    :return: The channel from the robust aio_pika connection instance.
+    """
+    connection = await get_rabbitmq_connection()
+    channel = await connection.channel()
+
+    def _on_close(_conn, exc):
+        logger.warning("RabbitMQ connection lost: %s", exc)
+
+    def _on_reconnect(_conn, *_):
+        logger.info("Reconnected to RabbitMQ")
+
+    connection.close_callbacks.add(_on_close, weak=False)
+    connection.reconnect_callbacks.add(_on_reconnect, weak=False)
+
+    return cast(AbstractRobustChannel, channel)
+
+
+async def run_worker_loop(
+    input_queue: str,
+    output_queue: str,
+    process_fn: Callable[[str], Awaitable[str]],
+    max_iterations=None,
+) -> None:
+    """
+    Run a worker that continuously listens to a queue, processes a task, and publishes the result.
+
+    :param input_queue: The name of the queue to consume a message from.
+    :param output_queue: The name of the queue to publish to.
+    :param process_fn: The Function that executes the data services logic.
+    :type max_iterations: Number of maximum iterations before stopping (for testing).
+    :return: None
+    """
+    iteration = 0
+
+    try:
+        channel = await get_channel()
+        logger.info("Connected to RMQ")
+        logger.info(f"Started listening on {input_queue}")
+
+        queue = await channel.declare_queue(input_queue, durable=True)
+        async with queue.iterator() as queue_iter:
+            async for message in queue_iter:
+                async with message.process():
+                    try:
+                        decoded = message.body.decode()
+                        logger.info(f"Received from {input_queue}: {decoded}")
+
+                        result = await process_fn(decoded)
+                        await publish_message(channel, output_queue, result)
+                        logger.info("Message published. Ready for next Message.")
+                    except Exception as e:
+                        logger.info(f"[ERROR] Failed to process task: {e}")
+                        logger.info("No message published. Ready for next Message.")
+
+                iteration += 1
+                if max_iterations is not None and iteration >= max_iterations:
+                    logger.info("Reached max iterations, stopping consumer.")
+                    return None
+    except (ConnectionRefusedError, AMQPConnectionError, ChannelClosed) as e:
+        logger.info(f"[ERROR] Connection error: {e}")
+        await asyncio.sleep(2)
+    except Exception as e:
+        logger.info(f"[ERROR] Unexpected error: {e}")
+        await asyncio.sleep(2)
+        return None
+    except asyncio.CancelledError:
+        logger.info("Cancelled")
+        return None
+
+
+async def publish_message(
+    channel: AbstractRobustChannel, queue_name: str, message: str
+) -> None:
+    """
+    Publish a message to a RabbitMQ queue.
+
+    :param channel: The name of the channel to publish to.
+    :param queue_name: The name of the queue to publish to.
+    :param message: The message to publish.
+    :return: None
+    """
+    await channel.declare_queue(queue_name, durable=True)
+    await channel.default_exchange.publish(
+        aio_pika.Message(body=message.encode()),
+        routing_key=queue_name,
+    )

@@ -1,20 +1,46 @@
 import argparse
+import asyncio
 import json
 from json import JSONDecodeError
 
+from shared.rabbitmq.rabbitmq_ds import run_worker_loop
 from .data_extraction import extract_from_crawlresult
 from shared.models.crawl_results import CrawlResult
 from shared.models.page import Page
 import os
 
+EXTRACTOR_INPUT = "EXTRACTOR_INPUT_QUEUE"
+EXTRACTOR_OUTPUT = "EXTRACTOR_OUTPUT_QUEUE"
+
+
+async def extractor_worker_function(input_str: str) -> str:
+    """
+    Adapter to convert JSON string input to CrawlResult,
+    apply extraction, and return JSON string output.
+    """
+    try:
+        data = json.loads(input_str)
+        tld = data["tld"]
+        pages = [Page(**p) for p in data["pages"]]
+        crawl = CrawlResult(tld=tld, pages=pages)
+
+        result = extract_from_crawlresult(crawl)
+        if result:
+            return json.dumps(result.model_dump(mode="json"), ensure_ascii=False)
+        else:
+            raise Exception("error: No data extracted")
+    except Exception as e:
+        raise Exception(f"Extraction failed: {e}")
+
 
 def main():
     """
-    Load CrawlResult JSON, extract company data, print as JSON
+    Check whether optional input was provided. Start worker loop in case it was not provided.
+    Load CrawlResult JSON, extract company data, print as JSON in case of input file.
     """
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--file", help="Path to JSON file", required=True)
+    parser.add_argument("--file", help="Path to JSON file")
 
     args, _ = parser.parse_known_args()
 
@@ -43,6 +69,13 @@ def main():
             print(f"Error reading JSON: {e}")
         except Exception as e:
             print(f"Error: {e}")
+
+    else:
+        asyncio.run(
+            run_worker_loop(
+                EXTRACTOR_INPUT, EXTRACTOR_OUTPUT, extractor_worker_function
+            )
+        )
 
 
 if __name__ == "__main__":

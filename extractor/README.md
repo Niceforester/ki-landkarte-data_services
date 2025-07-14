@@ -2,18 +2,24 @@
 
 ## Ausführen
 
+- `python -m extractor.extractor`
+
+Optionale Übergabe einer `json`-Datei:
+- `python -m extractor.extractor --file extractor/tests/assets/crawlresult_kupper_imprint.json`
+
 Dem Extractor wird ein [`CrawlResult`](https://gitlab.dit.htwk-leipzig.de/ki-landkarte/doc/-/blob/main/Implementierung/Architektur.adoc?ref_type=heads#user-content-crawlresult) übergeben, welche vom Crawler erzeugt wird.
 Dieses wird als JSON-Datei übergeben.
 
-Aufruf des Extractors mit Testdaten als Eingabe:
-- `python -m extractor.extractor --file extractor/tests/assets/crawlresult_kupper_imprint.json`
 
 ### Docker
 
-Das Docker-Image wird aus dem Projektverzeichnis erstellt:
+Bauen des Images:
 - `docker build -f extractor/Dockerfile -t extractor .`
+- 
+Starten des Containers:
+- `docker run --rm --network=ds extractor`
 
-Ausführen mit Eingabe
+Optionale Übergabe einer `json`-Datei:
 - `docker run --rm --network=ds extractor --file extractor/tests/assets/crawlresult_kupper_imprint.json`
 
 ### Tips: 
