@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from extractor.extractor.data_extraction import extract_from_crawlresult
 from shared.models.crawl_results import CrawlResult
 from shared.models.page import Page
@@ -47,6 +49,120 @@ def test_extract_from_crawlresult_with_valid_data():
     assert result is not None
 
     assert isinstance(result.cid, str)
+
+    assert isinstance(result.tax_no, str)
+    assert isinstance(result.pages, list)
+    assert len(result.pages) == 1
+
+    page = result.pages[0]
+
+    # content test
+    assert "Kupper IT GmbH" in page.content
+    assert "04109" in page.content
+    assert "Leipzig" in page.content
+    assert "DE123456789" in result.tax_no or "DE123456789" in page.content
+
+
+@patch("extractor.extractor.data_extraction.get_company_id_by_tax_no")
+def test_extract_from_crawlresult_with_cid(get_company_id_by_tax_no):
+    """
+    Test extraction from a valid CrawlResult that includes
+    an imprint page and a central german postal code.s
+    Args:
+        None
+
+    Returns:
+        None: Asserts expected values from extracted result.
+    """
+    html = """
+    <html>
+      <head><title>Impressum</title></head>
+      <body>
+        <p>Firma: Kupper IT GmbH</p>
+        <p>Adresse: Prager Straße 15</p>
+        <p>04109 Leipzig</p>
+        <p>USt-ID: DE123456789</p>
+        <p>Branche: IT-Dienstleistungen</p>
+      </body>
+    </html>
+    """
+
+    get_company_id_by_tax_no.return_value = "123"
+
+    crawl = CrawlResult(
+        tld="www.kupper-it.com",
+        pages=[
+            Page(
+                url="https://www.kupper-it.com/impressum",
+                date="2025-06-12T17:45:50",
+                content=html,
+            )
+        ],
+    )
+
+    result = extract_from_crawlresult(crawl)
+    assert result is not None
+
+    assert isinstance(result.cid, str)
+    assert result.cid == "123"
+
+    assert isinstance(result.tax_no, str)
+    assert isinstance(result.pages, list)
+    assert len(result.pages) == 1
+
+    page = result.pages[0]
+
+    # content test
+    assert "Kupper IT GmbH" in page.content
+    assert "04109" in page.content
+    assert "Leipzig" in page.content
+    assert "DE123456789" in result.tax_no or "DE123456789" in page.content
+
+
+@patch("extractor.extractor.data_extraction.get_company_id_by_tax_no")
+@patch("extractor.extractor.data_extraction.generate_cid")
+def test_extract_from_crawlresult_without_cid(get_company_id_by_tax_no, generate_cid):
+    """
+    Test extraction from a valid CrawlResult that includes
+    an imprint page and a central german postal code.s
+    Args:
+        None
+
+    Returns:
+        None: Asserts expected values from extracted result.
+    """
+    html = """
+    <html>
+      <head><title>Impressum</title></head>
+      <body>
+        <p>Firma: Kupper IT GmbH</p>
+        <p>Adresse: Prager Straße 15</p>
+        <p>04109 Leipzig</p>
+        <p>USt-ID: DE123456789</p>
+        <p>Branche: IT-Dienstleistungen</p>
+      </body>
+    </html>
+    """
+
+    get_company_id_by_tax_no.return_value = None
+    generate_cid.return_value = "123"
+
+    crawl = CrawlResult(
+        tld="www.kupper-it.com",
+        pages=[
+            Page(
+                url="https://www.kupper-it.com/impressum",
+                date="2025-06-12T17:45:50",
+                content=html,
+            )
+        ],
+    )
+
+    result = extract_from_crawlresult(crawl)
+    assert result is not None
+
+    assert isinstance(result.cid, str)
+    assert result.cid == "123"
 
     assert isinstance(result.tax_no, str)
     assert isinstance(result.pages, list)

@@ -7,6 +7,7 @@ from .extract_utility import (
     extract_tax_no,
     does_contain_central_germany_zip,
 )
+from extractor.extractor.company_id_extraction import get_company_id_by_tax_no
 
 
 def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:
@@ -36,6 +37,10 @@ def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:
     if tax_no is None:
         return None
 
+    cid = get_company_id_by_tax_no(tax_no)
+    if cid is None:
+        cid = generate_cid()
+
     extracted_pages = []
     # iterate through all searched subwebsites
     for page in crawl.pages:
@@ -48,7 +53,7 @@ def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:
             ExtractedPage(url=page.url, date=page.date, content=text_content)
         )
     return ExtractorResult(
-        cid=generate_cid(),
+        cid=cid,
         tax_no=tax_no,
         pages=extracted_pages,
     )
