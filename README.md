@@ -1,73 +1,75 @@
-# Data Services für Mitteldeutsche KI-Landkarte
+# Data Services
+
+Nutzende greifen über das Frontend auf die Plattform zu, während im Hintergrund verschiedene Dienste automatisiert zusammenarbeiten.
+Die zugrunde liegenden Daten werden automatisiert über die **Data Services** gesammelt.
+
+Um Daten zu sammeln, werden Start-URLs eingegeben und an den **Crawler** gesendet.
+Dieser durchsucht diese rekursiv und leitet die Rohdaten an den **Extractor** weiter.
+Dort werden irrelevante Unternehmen herausgefiltert, um Ressourcen zu schonen, und die Fließtexte der Inhalte für die weitere Verarbeitung extrahiert.
+Gemeinsam mit bisherigen Daten des Unternehmens, wird das Unternehmensprofil unserer Plattform mittels **Updater** erstellt, welches alle relevanten und aktuellen Informationen enthält.
+
 
 ## Ausführen
 
 ### Alle Services
 
-Start:
-- `docker compose up --build -d`
+```shell
+# alle Services starten
+$ docker compose up --build -d
 
-Stop:
-- `docker compose down`
-
+# alle Services stoppen
+docker compose down
+```
 
 ### Einzelne Services
 
-RabbitMQ Container starten:
-- `docker run --rm -it -d -p 15672:15672 -p 5672:5672 --name rabbitmq rabbitmq:3-management`
+```shell
+# Docker-Netzwerk erstellen
+$ docker network create ds
 
-Wenn die Services als Container gestartet werden, ist ein Docker Netzwerk nötig.
+# RabbitMQ starten
+$ docker run --rm -it -d -p 15672:15672 -p 5672:5672 --network=ds --name rabbitmq rabbitmq:3-management
+```
 
-Ein Dockernetzwerk starten:
-- `docker network create ds`
+### Hinweise zu einzelnen Services
 
-RabbitMQ Container mit Netzwerk starten:
-- `docker run --rm -it -d -p 15672:15672 -p 5672:5672 --network=ds --name rabbitmq rabbitmq:3-management`
+Hinweise zu den einzelnen Data Services sind in den entsprechenden `README`s einsehbar.
 
-Das RabbitMQ Dashboard ist anschließend under folgender Url erreichbar:
+- Crawler: [`crawler/README.md`](crawler/README.md)
+- Extractor: [`extractor/README.md`](extractor/README.md)
+- Updater: [`updater/README.md`](updater/README.md)
+
+### Hinweise zu RabbitMQ
+
+Wenn die Data Services mittels RabbitMQ verwendet werden, ist das Dashboard unter folgender URL erreichbar:
 - [`127.0.0.1:15672`](http://127.0.0.1:15672/)
 - Username: `guest`
 - Password: `guest`
 
-Crawler:
-- siehe [crawler/README.md](crawler/README.md)
+> [!caution] Known Limitation
+> Messages in RabbitMQ sind Zeichen-begrenzt.
+> Bei zu großen Ausgaben könnte es dazu führen, dass nicht das vollständige Resultat abgebildet werden kann.
 
-Extractor:
-- siehe [extractor/README.md](extractor/README.md)
-  
-Updater:
-- siehe [updater/README.md](updater/README.md)
-
-Die folgenden Fehlermeldungen der Data Services werden erwartet:
-```
-yyyy-mm-dd hh:mm:ss,xxx [INFO] Connection to amqp://guest:******@localhost/ closed. Reconnecting after 5 seconds
-
-yyyy-mm-dd hh:mm:ss,xxx [WARNING] RabbitMQ connection lost: [Errno 320] CONNECTION_FORCED - broker forced connection closure with reason 'shutdown'
-
-yyyy-mm-dd hh:mm:ss,xxx [ERROR] Unexpected connection close from remote "amqp://guest:******@rabbitmq:5672/", Connection.Close(reply_code=320, reply_text="CONNECTION_FORCED - broker forced connection closure with reason 'shutdown'")
-NoneType: None
-
-yyyy-mm-dd hh:mm:ss,xxx [WARNING] Connection attempt to "amqp://guest:******@rabbitmq/" failed: [Errno 111] Connect call failed ('172.18.0.2', 5672). Reconnecting after 5 seconds.
-
-yyyy-mm-dd hh:mm:ss,xxx [INFO] Cancelled
-```
 
 ## Entwicklung
 
 - Python 3.12
-- Empfohlene IDE: [PyCharm](https://www.jetbrains.com/pycharm/)
-- Einrichtung der Git Hooks
 
-```sh
-git config --local core.hooksPath .githooks/
-chmod +x .githooks/*
+```shell
+# Installation der Requirements
+$ pip install -r requirements.txt
 ```
 
-- Linter:
-  - `ruff check .`
-- Formatter:
-  - `ruff format .`
+```sh
+# Einrichtung der Git Hooks
+$ git config --local core.hooksPath .githooks/
+$ chmod +x .githooks/*
+```
 
-## Hilfreiche Links
+```shell
+# Ausführung des Linters
+$ ruff check .
 
-- [Python Dokumentation](https://docs.python.org/3.12/)
+# Ausführung des Formatters
+$ ruff format .
+```

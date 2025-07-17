@@ -1,16 +1,8 @@
-# Crawler für Mitteldeutsche KI-Landkarte
+# Crawler
 
-## Ausführen
+Dem Crawler wird eine JSON-formatierte Liste an URLs übergeben.
+Die Struktur der Datei folgt dabei diesem Schema:
 
-- `python -m crawler.crawler`
-
-Aufruf des Crawlers mit Testdaten als Eingabe:
-- `python -m crawler.crawler --file crawler/input.json`
-
-Aufruf mit Logging.info (Anzahl der URLs die verarbeitet werden):
-- `python -m crawler.crawler --file crawler/input.json --log`
-
-Dem Crawler wird eine Liste an Url's in Form einer JSON übergeben. Die Struktur der Datei folgt dabei diesem Schema:
 ```json
 {
   "urls": [
@@ -19,13 +11,52 @@ Dem Crawler wird eine Liste an Url's in Form einer JSON übergeben. Die Struktur
 }
 ```
 
-### Docker
+Der Service kann über zwei Varianten verwendet werden:
 
-Bauen des Images:
-- `docker build -f crawler/Dockerfile -t crawler .`
+1. Übergabe einer Datei und Ausgabe des Resultats in der Konsole
+2. Start ohne Datei, Eingabe und Ausgabe über RabbitMQ
 
-Starten des Containers:
-- `docker run --rm --network=ds crawler`
 
-Optionale Übergabe einer `json`-Datei:
-- `docker run --rm --network=ds crawler --file crawler/input.json`
+## Ausführung ohne RabbitMQ
+
+### Ohne Containerisierung
+
+```shell
+# Installation der Abhängigkeiten
+$ pip install -r requirements.txt
+
+$ python -m crawler.crawler --file path/to/input.json
+#                                  ^^^^^^^^^^^^^^^^^^ relativer Pfad zur Input-Datei
+```
+
+`path/to/input.json` muss dabei durch die gewünschte Datei ersetzt werden.
+
+### Mit Containerisierung
+
+```shell
+# Docker-Image aus Root des Repositories bauen
+$ docker build -f crawler/Dockerfile -t crawler .
+
+# Ausführen mit Eingabe-Datei
+$ docker run --rm -v ./path/to/input.json:/app/input.json:rw,z crawler --file input.json
+#                      ^^^^^^^^^^^^^^^^^^ relativer Pfad zur Input-Datei
+```
+
+`path/to/input.json` muss dabei durch die gewünschte Datei ersetzt werden.
+Eine Beispiel-Datei ist unter [`input.json`](./input.json) abgelegt.
+
+
+## Ausführung mit RabbitMQ-Anbindung
+
+Die vorherigen Schritte aus der [`README` der Data Services](../README.md#einzelne-services) müssen vorher umgesetzt werden.
+
+```shell
+# Docker-Image aus Root des Repositories bauen
+$ docker build -f crawler/Dockerfile -t crawler .
+
+# Ausführen mit RabbitMQ-Anbindung
+$ docker run --rm --network=ds crawler
+```
+
+Anschließend kann die Eingabe über das RabbitMQ-Dashboard über die `CRAWLER_INPUT`-Queue erfolgen.
+Das Resultat wird auf der `CRAWLER_OUTPUT`-Queue veröffentlicht.

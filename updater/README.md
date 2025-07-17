@@ -1,22 +1,53 @@
-# Updater für Mitteldeutsche KI-Landkarte
+# Updater
 
-## Ausführen
+Dem Updater wird eine JSON-Repräsentation eines [`ExtractorResult`](https://gitlab.dit.htwk-leipzig.de/ki-landkarte/doc/-/blob/main/Implementierung/Architektur.adoc?ref_type=heads#user-content-extractorresult)s übergeben, welches vom Extractor erstellt wird.
 
-- `python -m updater.updater`
+Der Service kann über zwei Varianten verwendet werden:
 
-Optionale Übergabe einer `json`-Datei:
-- `python -m updater.updater --file updater/input.json`
-
-Dem Updater wird ein [`ExtractorResult`](https://gitlab.dit.htwk-leipzig.de/ki-landkarte/doc/-/blob/main/Implementierung/Architektur.adoc?ref_type=heads#user-content-extractorresult) in Form einer JSON übergeben, welches vom Extractor erstellt wird.
+1. Übergabe einer Datei und Ausgabe des Resultats in der Konsole
+2. Start ohne Datei, Eingabe und Ausgabe über RabbitMQ
 
 
-### Docker
+## Ausführung ohne RabbitMQ
 
-Bauen des Images:
-- `docker build -t updater -f updater/Dockerfile .`
+### Ohne Containerisierung
 
-Starten des Containers:
-- `docker run --rm --network=ds updater`
+```shell
+# Installation der Abhängigkeiten
+$ pip install -r requirements.txt
 
-Optionale Übergabe einer `json`-Datei:
-- `docker run --rm --network=ds updater --file updater/input.json`
+$ python -m updater.updater --file path/to/input.json
+#                                  ^^^^^^^^^^^^^^^^^^ relativer Pfad zur Input-Datei
+```
+
+`path/to/input.json` muss dabei durch die gewünschte Datei ersetzt werden.
+
+### Mit Containerisierung
+
+```shell
+# Docker-Image aus Root des Repositories bauen
+$ docker build -f updater/Dockerfile -t updater .
+
+# Ausführen mit Eingabe-Datei
+$ docker run --rm -v ./path/to/input.json:/app/input.json:rw,z updater --file input.json
+#                      ^^^^^^^^^^^^^^^^^^ relativer Pfad zur Input-Datei
+```
+
+`path/to/input.json` muss dabei durch die gewünschte Datei ersetzt werden.
+Eine Beispiel-Datei ist unter [`input.json`](./input.json) abgelegt.
+
+
+## Ausführung mit RabbitMQ-Anbindung
+
+Die vorherigen Schritte aus der [`README` der Data Services](../README.md#einzelne-services) müssen vorher umgesetzt werden.
+
+```shell
+# Docker-Image aus Root des Repositories bauen
+$ docker build -f updater/Dockerfile -t updater .
+
+# Ausführen mit RabbitMQ-Anbindung
+$ docker run --rm --network=ds updater
+```
+
+Anschließend kann die Eingabe über das RabbitMQ-Dashboard über die `UPDATER_INPUT`-Queue erfolgen.
+Das Resultat wird auf der `UPDATER_OUTPUT`-Queue veröffentlicht.
