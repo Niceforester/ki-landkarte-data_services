@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 from extractor.extractor.company_id_extraction import get_company_id_by_tax_no
 
 
@@ -15,10 +15,14 @@ class TestCompanyIdExtraction(unittest.TestCase):
 
         # Check if the request was successful.
         mock_post.assert_called_once_with(
-            "http://127.0.0.1:8000/data/company/search/id_by_tax_no",
+            ANY,  # independent from urls
             json={"tax_no": "123"},
             timeout=10,
         )
+
+        # check API endpoint
+        called_url = mock_post.call_args[0][0]
+        self.assertTrue(called_url.endswith("/data/company/search/id_by_tax_no"))
 
     @patch("extractor.extractor.company_id_extraction.requests.post")
     def test_get_company_id_by_tax_no_failure(self, mock_post):
