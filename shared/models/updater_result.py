@@ -9,9 +9,9 @@ from shared.models.url_collection import URLCollection
 from shared.models.use_case import UseCase
 
 
-class CompanyModel(BaseModel):
+class UpdaterResult(BaseModel):
     """
-    Class describing a company.
+    Result of the updater, i.e. a company representation.
 
     Attributes
         cid (str): Company ID.

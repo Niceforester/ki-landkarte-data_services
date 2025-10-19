@@ -1,17 +1,19 @@
 import re
+from datetime import datetime
 from typing import List
+
 import lorem  # type: ignore
+
+from shared.models.extractor_result import ExtractorResult
+from shared.models.reference import Reference
+from shared.models.updater_result import UpdaterResult
+from shared.models.url_collection import URLCollection
 from shared.models.use_case import UseCase
+from updater.updater.contactextraction.contact_extraction import ContactExtractor
 from updater.updater.contactextraction.contact_extraction_utility import (
     extract_company_name,
 )
-from updater.updater.contactextraction.contact_extraction import ContactExtractor
-from datetime import datetime
-from shared.models.company_model import CompanyModel
-from shared.models.extractor_result import ExtractorResult
-from shared.models.reference import Reference
-from shared.models.url_collection import URLCollection
-from .url_classification_methods_url import URLClassifier
+from updater.updater.url_classification_methods_url import URLClassifier
 
 
 def map_category_key(classified: dict) -> dict:
@@ -31,17 +33,17 @@ def map_category_key(classified: dict) -> dict:
     }
 
 
-def create_company_model(extractor_result: ExtractorResult) -> CompanyModel:
+def create_updater_result(extractor_result: ExtractorResult) -> UpdaterResult:
     """
-    Create a complete company-model dictionary from an ExtractorResult.
+    Create a complete UpdaterResult dictionary from an ExtractorResult.
 
     Args:
     extractor_result dict: ExtractorResult for website
 
     Returns:
-    dict: CompanyModel with extracted and mocked data.
+    dict: UpdaterResult with extracted and mocked data.
     """
-    # fallback for ExtractoRresult saved as dict
+    # fallback for ExtractorResult saved as dict
     if isinstance(extractor_result, dict):
         # convert to ExtractorResult-Model
         extractor_result = ExtractorResult(**extractor_result)
@@ -85,8 +87,8 @@ def create_company_model(extractor_result: ExtractorResult) -> CompanyModel:
         )
     ]
 
-    # return populated CompanyModel
-    return CompanyModel(
+    # return populated UpdaterResult
+    return UpdaterResult(
         cid=extractor_result.cid,
         tax_no=extractor_result.tax_no,
         urls=urls,

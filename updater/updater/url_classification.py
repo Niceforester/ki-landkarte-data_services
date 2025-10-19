@@ -6,7 +6,7 @@ url_classifier = URLClassifier()
 
 def classify_pages_by_url(pages: list[dict]):
     """
-    classify the given pages from the ExtractorResult into the categories of the CompanyModel.
+    Classify the given pages from the ExtractorResult into the categories of the UpdaterResult.
     Args:
     pages list[dict]: pages from ExtractorResult
 
