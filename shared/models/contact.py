@@ -15,10 +15,10 @@ class Contact(BaseModel):
         email (str): email address.
     """
 
-    contact_partner: str
-    street: str
-    no: str
-    zip: str
-    city: str
-    phone: str
-    email: str
+    contact_partner: str = ""
+    street: str = ""
+    no: str = ""
+    zip: str = ""
+    city: str = ""
+    phone: str = ""
+    email: str = ""

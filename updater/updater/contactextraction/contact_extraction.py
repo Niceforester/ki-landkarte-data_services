@@ -39,34 +39,16 @@ class ContactExtractor:
         # clean content from spaces and format
         content = clean_format_page_content(content)
         content = add_missing_spaces(content)
-        # split into meaningful segments for better extraction
-        # run extractors directly into data dict
-        contact_data: Dict[str, Optional[str]] = {
-            "contact_partner": "",
-            "Street": "",
-            "No": "",
-            "Zip": "",
-            "City": "",
-            "Phone": "",
-            "Email": "",
-        }
+        # contact data object
+        contact_data = Contact()
+
         extract_zip_code_and_city(content, contact_data)
         extract_street_house_number(content, contact_data)
         extract_contact_person(content, contact_data)
         extract_phone_number(content, contact_data)
         extract_email(content, contact_data)
 
-        # map to Contact Model
-        return Contact(
-            contact_partner=contact_data["contact_partner"]
-            or "No Contact Name given or found.",
-            street=contact_data["Street"] or "No Street given or found.",
-            no=contact_data["No"] or "No Number given or found.",
-            zip=contact_data["Zip"] or "No Zipcode given or found.",
-            city=contact_data["City"] or "No City given or found.",
-            phone=contact_data["Phone"] or "No Phone Number given or found.",
-            email=contact_data["Email"] or "No Email Address given or found.",
-        )
+        return contact_data
 
     @staticmethod
     def score_page(
@@ -99,7 +81,9 @@ class ContactExtractor:
         return url_score + content_score
 
     @staticmethod
-    def extract_contact_from_extractorresult(cli, extractor_result: ExtractorResult):
+    def extract_contact_from_extractorresult(
+        cli, extractor_result: ExtractorResult
+    ) -> Contact:
         """
         Identify the contact page with URL and content scoring based on keywords.
 

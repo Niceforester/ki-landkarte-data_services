@@ -16,23 +16,6 @@ from updater.updater.contactextraction.contact_extraction_utility import (
 from updater.updater.url_classification_methods_url import URLClassifier
 
 
-def map_category_key(classified: dict) -> dict:
-    """
-    Translate urls from URLClassifier → URLCollection-Schema.
-
-    Args:
-        classified: returns from URLClassifier
-
-    Returns:
-        Dict with keys 'main', 'career', 'news'
-    """
-    return {
-        "main": classified.get("main") or "https://example.com/main",
-        "career": classified.get("karriere") or "https://example.com/main",
-        "news": classified.get("news") or "https://example.com/main",
-    }
-
-
 def create_updater_result(extractor_result: ExtractorResult) -> UpdaterResult:
     """
     Create a complete UpdaterResult dictionary from an ExtractorResult.
@@ -64,10 +47,8 @@ def create_updater_result(extractor_result: ExtractorResult) -> UpdaterResult:
         # label mus be new to add page
         if label and label not in category_map:
             category_map[label] = p.url
-    urls = URLCollection(**map_category_key(category_map))
+    urls = URLCollection(**category_map)
 
-    # Immer gültige Strings übergeben
-    urls = URLCollection(**map_category_key(category_map))
     # contact model
     contact = ContactExtractor.extract_contact_from_extractorresult(
         ContactExtractor, extractor_result

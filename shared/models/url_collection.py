@@ -11,6 +11,6 @@ class URLCollection(BaseModel):
         news (str): the news URL
     """
 
-    main: str
-    career: str
-    news: str
+    main: str = ""
+    career: str = ""
+    news: str = ""

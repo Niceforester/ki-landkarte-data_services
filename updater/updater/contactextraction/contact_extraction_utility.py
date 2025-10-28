@@ -1,5 +1,5 @@
 import re
-from typing import Dict, Optional
+from typing import Optional
 import phonenumbers
 import spacy
 from phonenumbers import PhoneNumberFormat
@@ -17,6 +17,7 @@ from updater.updater.contactextraction.validation_contact import (
     check_reasonable_company_name,
 )
 from urllib.parse import urlparse
+from shared.models.contact import Contact
 
 # load spacy news model for named entity recognition
 try:
@@ -115,16 +116,16 @@ COMPANY_NAME_PATTERNS = [
 DOMAINPARTS = ["de", "com", "org", "net", "info", "deutsche", "deutsches"]
 
 
-def extract_zip_code_and_city(content_clean: str, res: Dict[str, Optional[str]]):
+def extract_zip_code_and_city(content_clean: str, res: Contact) -> Contact:
     """
     Extracts the zip code and city from cleaned content using regular expressions.
 
     Args:
         content_clean str: The cleaned textual content to search in.
-        res Dict[str, Optional[str]]: dictionary to populate with city and zip code information
+        res Contact: Contact object to update with zip and city
 
     Returns:
-      Dict[str, Optional[str]]: updated content informationen for city and cip code
+      Updated ContactData with zip and city
     """
     for pattern in ZIP_CODE_PATTERNS:
         # match zip code and city in content
@@ -136,26 +137,25 @@ def extract_zip_code_and_city(content_clean: str, res: Dict[str, Optional[str]])
             if check_reasonable_city_name(city):
                 if has_pre_excluded_term(city.lower()):
                     continue
-                res["Zip"] = zip_code
-                res["City"] = city
+
+                res.zip = zip_code
+                res.city = city
                 break
         # city found in zip code stop search
-        if res["City"]:
+        if res.city:
             return res
     return res
 
 
-def extract_street_house_number(
-    content_clean: str, res: Dict[str, Optional[str]]
-) -> Dict[str, Optional[str]]:
+def extract_street_house_number(content_clean: str, res: Contact) -> Contact | None:
     """
     Extracts the street name and house number from content using Spacy and regex rules.
     Args:
         content_clean str: cleaned page content
-        res Dict[str, Optional[str]]: dictionary to populate with street and house number
+        res Contact: Contact object to populate with street and house number
 
     Returns:
-        Dict[str, Optional[str]]: updated dictionary with Street and 'No' or None
+        Contact: updated Contact with Street and 'No' or None
     """
     # search for street name and house number using regex
     street_match = STREET_REGEX.search(content_clean)
@@ -170,24 +170,25 @@ def extract_street_house_number(
         # assign number, number group defined in STREET_REGEX
         nr = street_match.group("number").strip()
         # format Street Name Street for example Prager Straße
-        res["Street"] = add_missing_spaces(street)
-        res["No"] = nr
+        res.street = add_missing_spaces(street)
+        res.no = nr
+
         return res
     # if nothing found try Spacy fallback
     return extract_street_housenumber_fallback(content_clean, res)
 
 
 def extract_street_housenumber_fallback(
-    content_clean: str, res: Dict[str, Optional[str]]
-) -> Dict[str, Optional[str]]:
+    content_clean: str, res: Contact
+) -> Contact | None:
     """
     Spacy fallback for street name and house number extraction via named entity recognition.
     Args:
         content_clean str: cleaned page content
-        res (Dict[str, Optional[str]]): dictionary to populate with street and house number
+        res Contact: to populate with street and house number
 
     Returns:
-        Dict[str, Optional[str]]: updated dictionary with Street and 'No' or None
+        Contact: updated with Street and 'No' or None
     """
     doc = nlp(content_clean)
     for entity in doc.ents:
@@ -201,28 +202,27 @@ def extract_street_housenumber_fallback(
                     txt = re.sub(r"^[A-ZÄÖÜ]\s+(?=[A-ZÄÖÜ])", "", txt)
                     # get house number from text
                     nr_match = re.search(r"\b(\d{1,4}[A-Za-z]?)\b", txt)
-                    res["No"] = nr_match.group(1) if nr_match else None
+                    res.no = nr_match.group(1) if nr_match else ""
                     # just street without house number
                     street_str = txt
                     if nr_match:
                         street_str = street_str.replace(nr_match.group(1), "").strip()
-                    res["Street"] = street_str
+
+                    res.street = add_missing_spaces(res.street)
                     break
     return res
 
 
-def extract_contact_person(
-    content_clean: str, res: Dict[str, Optional[str]]
-) -> Dict[str, Optional[str]]:
+def extract_contact_person(content_clean: str, res: Contact) -> Contact:
     """
     Extract the company contact person's name from the text.
 
     Args:
         content_clean str: cleaned content from the page.
-        Res Dict[str, Optional[str]]: dictionary to populate with the person's name
+        res Contact: to populate with the person's name
 
     Returns:
-        Dict[str, Optional[str]]: Updated dictionary result with Kontakt populated, if found.
+        Contact: Updated result with Kontakt populated, if found.
     """
     # use spacy for person recognition, if no match found for Company is contact name
     doc = nlp(content_clean)
@@ -241,13 +241,13 @@ def extract_contact_person(
             # search for contact identifier in near to name
             if not contact_search_window(ent, content_clean):
                 continue
-            res["contact_partner"] = name
-            if res["contact_partner"]:
+            res.contact_partner = name
+            if res.contact_partner:
                 return res
     # use Company name as contact name if no match found for contact person name
     company = extract_company_name(content_clean)
     if company:
-        res["contact_partner"] = company
+        res.contact_partner = company
     return res
 
 
@@ -261,7 +261,7 @@ def extract_company_name(
         page_url: url to look up the company name by domain name.
         content_clean (str): cleaned content from the page.
     Returns:
-        company name if found, else None.
+       str: company name if found, else None.
     """
     # punctuation in company name becomes space
     content_clean = dot_to_space(content_clean)
@@ -313,23 +313,21 @@ def extract_name_from_domain(page_url: str) -> Optional[str]:
         # www.Germanit.com → ["www","Germanit","com"]
         for domain_part in host.split("."):
             domain_part = domain_part.strip()
-            # check ony most common domains
+            # check only most common domains
             if domain_part and domain_part not in DOMAINPARTS:
                 return domain_part.capitalize()
     return None
 
 
-def extract_phone_number(
-    content_clean: str, res: Dict[str, Optional[str]]
-) -> Dict[str, Optional[str]]:
+def extract_phone_number(content_clean: str, res: Contact) -> Contact:
     """
     Extracts phone number from the cleaned content using the PhoneNumberMatcher library.
     Args:
         content_clean str: cleaned content
-        res Dict[str, Optional[str]]: result dictionary to update with number
+        res Contact: Contact object to update with number
 
     Returns:
-        Dict[str, Optional[str]]: Updated dictionary with number
+        Contact: Updated with number
     """
     for match in phonenumbers.PhoneNumberMatcher(content_clean, "DE"):
         number = match.number
@@ -337,22 +335,20 @@ def extract_phone_number(
             formatted = phonenumbers.format_number(
                 number, PhoneNumberFormat.INTERNATIONAL
             )
-            res["Phone"] = formatted
+            res.phone = formatted
             break  # stop after first match
     return res
 
 
-def extract_email(
-    content_clean: str, res: Dict[str, Optional[str]]
-) -> Dict[str, Optional[str]]:
+def extract_email(content_clean: str, res: Contact) -> Contact:
     """
     Extract an email address from the cleaned content using a regex pattern and normalize to @, when not already.
     Args:
         content_clean str: cleaned content
-        res Dict[str, Optional[str]]: result dictionary to update with extracted email
+        res Contact: result Contact to update with extracted email
 
     Returns:
-        Dict[str, Optional[str]]: Updated dictionary with Email.
+        Contact: Updated with Email.
     """
     for pattern in EMAIL_PATTERNS:
         match = re.search(pattern, content_clean, re.IGNORECASE)
@@ -360,6 +356,6 @@ def extract_email(
             # common anti-scraping in email is caught and normalized to @
             m = re.search(EMAIL_PATTERNS[0], content_clean, flags=re.I)
             if m:
-                res["Email"] = f"{m.group(1)}@{m.group(2)}"
+                res.email = f"{m.group(1)}@{m.group(2)}"
                 break
     return res
