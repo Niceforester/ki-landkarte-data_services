@@ -19,15 +19,16 @@ MANUAL_TAGS_TO_IGNORE: List[str] = [
 
 
 def extract_plaintext(raw_html: str) -> str:
-    """
-    Attempts to extract visible plain text from raw HTML using lxml.
-    Falls back to BeautifulSoup if lxml parsing fails.
+    """Extracts visible plain text from raw HTML content.
+
+    Attempts to extract readable text using `lxml`.
+    Falls back to `BeautifulSoup` if `lxml` parsing fails.
 
     Args:
-        raw_html str: The raw HTML content.
+      raw_html: The raw HTML source code as a string.
 
     Returns:
-        Cleaned plain text content.
+      A cleaned plain-text string containing only visible content.
     """
     try:
         return extract_plaintext_lxml(raw_html)
@@ -36,17 +37,20 @@ def extract_plaintext(raw_html: str) -> str:
 
 
 def extract_plaintext_lxml(raw_html: str) -> str:
-    """
-    Extracts visible plain text from HTML using lxml (fast and efficient).
+    """Extracts visible plain text from HTML using lxml.
+
+    Removes unwanted tags (e.g. scripts, styles, navigation) and returns
+    the cleaned text content in a structured format.
 
     Args:
-        raw_html str: The raw HTML content.
+      raw_html: The raw HTML content.
 
     Returns:
-        Cleaned plain text.
+      A plain-text version of the page content.
 
     Raises:
-        etree.ParserError, ValueError: If parsing fails.
+      etree.ParserError: If HTML parsing fails.
+      ValueError: If the provided HTML cannot be processed.
     """
     root = html.fromstring(raw_html)
     etree.strip_elements(root, MANUAL_TAGS_TO_IGNORE, with_tail=False)
@@ -64,15 +68,17 @@ def extract_plaintext_lxml(raw_html: str) -> str:
 
 
 def extract_plaintext_beautifulsoup(raw_html: str) -> str:
-    """
-    Extracts visible plain text from HTML using BeautifulSoup.
-    Used as a fallback if lxml fails.
+    """Extracts visible plain text from HTML using BeautifulSoup.
+
+    Acts as a fallback parser when `lxml` fails.
+    Removes unwanted tags and inserts line breaks after heading tags
+    to improve readability.
 
     Args:
-        raw_html str: The raw HTML content.
+      raw_html: The raw HTML content.
 
     Returns:
-        Cleaned plain text.
+      A cleaned plain-text version of the HTML content.
     """
     soup = BeautifulSoup(raw_html, "html.parser")
 
@@ -92,13 +98,18 @@ def extract_plaintext_beautifulsoup(raw_html: str) -> str:
 
 
 def find_imprint_in_crawlresult(crawl: CrawlResult) -> Page | None:
-    """
-    Check the whole CrawlResult given page for page and if imprint is found, return the related page or None.
-     Args:
-        raw_html str: Raw HTML content as string.
+    """Searches for an imprint ("Impressum" or "Imprint") page in a CrawlResult.
+
+    Inspects all pages within a CrawlResult to identify the one that most
+    likely contains the imprint information. The detection is based on
+    URL matching, title, headings, and element IDs or classes.
+
+    Args:
+      crawl: A `CrawlResult` object representing the full website crawl.
 
     Returns:
-        imprint page or None if no Impressum found in CrawlResult.
+      The `Page` object corresponding to the imprint page if found,
+      otherwise None.
     """
     for page in crawl.pages:  # check URL
         if "impressum" or "imprint" in page.url.lower():

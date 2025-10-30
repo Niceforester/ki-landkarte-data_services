@@ -2,24 +2,30 @@ import json
 from crawler.crawler.visit_web import get_html, validate, find_links
 from typing import List
 from shared.models.crawl_results import CrawlResult
-
 import logging
-
-# Turn on logging with flag --log to see how many URLs are given/validated/found/crawled
-logger = logging.getLogger(__name__)
 
 
 def crawl(input_urls: str) -> List[CrawlResult]:
-    """
-    Takes a list of URLs (json formatted string) and crawls them.
-    Gives back a list of CrawlResults (json formatted string).
-    Before crawling the URLs are validated.
-    The CrawlResult holds the top-level-domain, the date of the crawl and
-    a list of Pages, where the sub-url and the crawled HTML is saved.
-    :param input_urls: URLs to crawl in a JSON formatted string
-    :return: List of CrawlResults
-    """
+    """Crawls a list of given URLs and their subpages.
 
+    The function takes a JSON-formatted string containing URLs, validates them,
+    fetches their HTML content, extracts subpage links, validates and crawls
+    those subpages as well. The result is a list of `CrawlResult` objects,
+    each containing the top-level domain (TLD), crawl date, and a list of
+    successfully fetched pages.
+
+    Args:
+        input_urls: A JSON-formatted string containing a key `"urls"` with a list of URLs to crawl.
+
+    Returns:
+        A list of `CrawlResult` objects. Each object contains the top-level domain and
+        a list of successfully crawled `Page` instances.
+
+    Raises:
+        json.JSONDecodeError: If the input string is not valid JSON.
+        KeyError: If the JSON does not contain the `"urls"` key.
+        Exception: For unexpected errors during crawling or network requests.
+    """
     # Json Input is transformed to a dictionary
     urls_dict = json.loads(input_urls)
 
@@ -31,10 +37,9 @@ def crawl(input_urls: str) -> List[CrawlResult]:
 
     # check the url syntax and put it in a list of validated URLs
     urls_valid: List[str] = validate(urls_list)
-
     logging.info(f"Valid URLs: {len(urls_valid)}")
 
-    # List of CrawlResults is initialised
+    # List of CrawlResults is initialized
     crawl_results_list: List[CrawlResult] = []
 
     # Going through the given URLs
@@ -69,5 +74,6 @@ def crawl(input_urls: str) -> List[CrawlResult]:
 
             # Adding not empty CrawlResult to the list of CrawlResults
             crawl_results_list.append(new_crawl)
-
+        else:
+            logging.warning("The content for " + top_url + " is empty")
     return crawl_results_list

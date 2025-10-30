@@ -1,5 +1,6 @@
 import asyncio
 
+from shared.rabbitmq.data_service_logger import setup_logger
 from shared.rabbitmq.rabbitmq_ds import run_worker_loop
 import argparse
 import os
@@ -15,10 +16,22 @@ CRAWLER_OUTPUT = "CRAWLER_OUTPUT_QUEUE"
 
 
 async def crawler_worker_function(input_str: str) -> str:
+    """Asynchronous adapter for the `crawl` function.
+
+    Converts a JSON-formatted input string into a crawl request,
+    executes the crawling process, and returns the results as a JSON string.
+
+    Args:
+        input_str: JSON-formatted string containing URLs to crawl.
+
+    Returns:
+        A JSON-formatted string containing crawl results, including
+        top-level domains, subpages, and their HTML content.
+
+    Raises:
+        Exception: If crawling fails or no data could be retrieved.
     """
-    Async adapter for the crawl function to match (str) -> Awaitable[str] signature.
-    Takes JSON input as string, returns JSON output as string.
-    """
+    logging.info("CrawlRequest JSON received: " + input_str)
     try:
         results = crawl(input_str)
 
@@ -26,29 +39,41 @@ async def crawler_worker_function(input_str: str) -> str:
             result_json = [
                 json.loads(crawl_results.model_dump_json()) for crawl_results in results
             ]
+            logging.info("CrawlResult JSON is about to return")
             return json.dumps(result_json, ensure_ascii=False)
         else:
+            logging.error("Nothing was crawled")
             raise Exception("error: Nothing crawled.")
     except Exception as e:
+        logging.error(f"Crawling failed: {e}")
         raise Exception(f"Crawling failed: {e}")
 
 
 def main():
-    """
-    Handover argument (Filename) before the crawl-method
-    The argument: a Json file with a list of URLs (input.json)
-    Prints the Result as a JSON in crawl_results.json
+    """Main entry point for the crawler service.
+
+    This function either:
+      - Runs the crawler locally on a provided JSON file using `--file`, or
+      - Starts the asynchronous worker loop that listens to RabbitMQ queues
+        (`CRAWLER_INPUT_QUEUE` and `CRAWLER_OUTPUT_QUEUE`).
+
+    Args:
+        None. (Command-line arguments are parsed internally.)
+
+    Returns:
+        None. The function writes crawl results to a JSON file or sends
+        them to the RabbitMQ output queue.
+
+    Raises:
+        JSONDecodeError: If the input file contains invalid JSON.
+        Exception: For general runtime errors during crawling or file I/O.
     """
     parser = argparse.ArgumentParser()
     parser.add_argument("--file", help="Path to JSON file")
-    parser.add_argument("--log", action="store_true", help="Enable logging output")
 
     args, _ = parser.parse_known_args()
 
-    if args.log:
-        logging.basicConfig(level=logging.INFO)
-    else:
-        logging.basicConfig(level=logging.WARNING)
+    setup_logger()
 
     if args.file is not None:
         try:
@@ -68,10 +93,11 @@ def main():
             with open(target_file, "w", encoding="utf-8") as f:
                 json.dump(crawl_results_json, f, indent=2, ensure_ascii=False)
         except JSONDecodeError as e:
-            print(f"Error reading JSON: {e}")
+            logging.error(f"Error reading JSON: {e}")
         except Exception as e:
-            print(f"Error: {e}")
+            logging.error(f"Error: {e}")
     else:
+        logging.info("RabbitMQ asynchronous worker loop started")
         asyncio.run(
             run_worker_loop(CRAWLER_INPUT, CRAWLER_OUTPUT, crawler_worker_function)
         )
