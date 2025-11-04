@@ -23,9 +23,6 @@ class TestExtractorResultUpdater(unittest.TestCase):
     def test_empty_cid(self):
         """
         Test case for an extractor result with an empty cid.
-
-        Args: None
-
         Returns:
                 None: Asserts that validation fails and 'cid' is mentioned in the error.
         """

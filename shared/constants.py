@@ -1,0 +1,2 @@
+GEMINI_ENV_KEY = "GEMINI_API_KEY"
+GENAI_MODEL_NAME = "gemini-2.5-flash"

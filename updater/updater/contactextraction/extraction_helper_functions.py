@@ -86,7 +86,6 @@ COMMON_ENCODING_BUGS = {
 def get_german_legal_form():
     """
     Return list of legal company forms.
-    Args: None
     Returns: GERMAN_LEGAL:FORMS list
     """
     return GERMAN_LEGAL_FORMS
@@ -95,7 +94,6 @@ def get_german_legal_form():
 def dot_to_space(content_clean: str):
     """
     Return text with replaced dots with spaces.
-        Args: None
         Returns: text with replaced dots with spaces.
     """
     return re.sub(r"(?<=\w)[\./](?=\w)", " ", content_clean)

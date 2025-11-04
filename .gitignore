@@ -213,5 +213,4 @@ extractor/extractor/extracted_results.json
 extractor/tests/assets/extracted_results.json
 
 # Updater
-updater/updater/llm_support/llm_log.json
-
+*log.json

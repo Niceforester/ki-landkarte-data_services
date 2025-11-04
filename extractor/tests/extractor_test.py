@@ -272,7 +272,6 @@ def test_extract_plaintext_bs4_fallback(monkeypatch):
 def test_extract_correct_tax_no():
     """
     test if tax number is extracted correctly with whitespaces ant without white spaces
-    Args: None
     Returns: None but asserts that tax numbers are extracted correctly as DE123456789 and nothing else.
     """
     # happy path
@@ -311,7 +310,6 @@ def test_extract_correct_tax_no():
 def test_does_contain_central_germany_zip():
     """
     test if central german zip codes are recognized correctly with and without spaces and extra text in the input.
-    Args: None
     Returns: None Asserts True for valid zip codes and False for invalid zip codes.
     """
     # happy path

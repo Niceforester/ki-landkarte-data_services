@@ -1,0 +1,163 @@
+import unittest
+from updater.updater.llm_support.gemini_api import GeminiLlmInstance
+from updater.updater.llm_support import gemini_api
+
+
+# fake client
+class FakeGenaiClient:
+    """
+    Mock class to simulate a successful response from the Gemini.
+
+    Attributes:
+    status_code (int): HTTP status code set to 200 to simulate success.
+
+    Methods:
+    gemini_valid_answer()
+    """
+
+    class FakeModels:
+        """
+        simulates a valid response from the Gemini.
+        """
+
+        def generate_content(self, model, contents, config=None):
+            """
+            return a fake response with text "Mock Answer"
+            Args:
+                model: gemini model
+                contents: content to be processed
+                config: model config parameters (temperature, max_tokens)
+            """
+
+            class Resp:
+                text = "Mock Answer"
+
+            return Resp()
+
+    def __init__(self, api_key=None):
+        self.models = self.FakeModels()
+
+
+# fake client without text
+class FakeGenaiClientNoText:
+    """
+    simulates a 500 error response from the Gemini.
+    """
+
+    class FakeModels:
+        def generate_content(self, model, contents, config=None):
+            """
+            return a fake response without text
+            Args:
+                model: model name
+                contents: cotent to be processed
+                config: modelconfig parameters (temperature, max_tokens)
+            """
+
+            class Resp:
+                text = None
+
+            return Resp()
+
+    def __init__(self, api_key=None):
+        self.models = self.FakeModels()
+
+
+# fake client response 503 COde
+class FakeGenaiClient503:
+    """
+    simulate a 503 error response from the Gemini.
+    """
+
+    class FakeModels:
+        def generate_content(self, model, contents, config=None):
+            """
+            raises a RuntimeError to simulate a 503 error response from the Gemini.
+            Args:
+                model: model name, e.g. "gemini-pro
+                contents: list of strings to be processed by the model
+                config: configuration parameters for the model, for example temperature, max_tokens.
+
+            Raises: RuntimeError: always raises a RuntimeError
+            """
+            # so sieht es aus, wenn httpx / die API knallt
+            raise RuntimeError("503 Service Unavailable (mock)")
+
+    def __init__(self, api_key=None):
+        self.models = self.FakeModels()
+
+
+# valid Response mock
+def test_with_key_and_mock_url(monkeypatch):
+    """
+    test that query() returns a testtext
+    for local testing the Gemini API is call and the response are
+    mocked with monkeypatch. Asserts that the result equals "Mock Answer"
+    Args:
+        monkeypatch : fixture to override requests.post and find_valid_key
+
+    """
+
+    monkeypatch.setattr(
+        gemini_api.genai, "Client", lambda api_key=None: FakeGenaiClient()
+    )
+
+    # mock find_valid_key(key_path, env_key_name) to just return KEY
+    monkeypatch.setattr(
+        GeminiLlmInstance,
+        "find_valid_key",
+        lambda self, env_key_name: "KEY",
+    )
+
+    # initialize LLM_Support with mock key and mock url
+    support = GeminiLlmInstance("KEY")
+    assert support.GEMINI_API_KEY == "KEY"
+    result = support.query("Hello there")
+    assert result == "Mock Answer"
+
+
+def test_error_handling(monkeypatch):
+    """
+    Test that query() returns the fallback string when
+    the Gemini API responds with Code  HTTP 500. Asserts that the result equals the expected error message.
+    for local testing request.post is mocked with monkeypatch
+    Args:
+        monkeypatch: fixture to override requests.post and find_valid_key
+    """
+    monkeypatch.setattr(
+        gemini_api.genai, "Client", lambda api_key=None: FakeGenaiClientNoText()
+    )
+    monkeypatch.setenv("KEY", "dummy")
+
+    support = GeminiLlmInstance("KEY")
+    result = support.query("Prompt")
+    assert result is None
+
+
+# mocked 503 response
+def test_service_unavailable_503(monkeypatch):
+    """
+    test handling of 503 error
+    Asserts that the result equals the expected error message or None.
+    Args:
+        monkeypatch: fixture to override requests.post and find_valid_key
+    """
+    monkeypatch.setattr(
+        gemini_api.genai, "Client", lambda api_key=None: FakeGenaiClient503()
+    )
+    monkeypatch.setattr(
+        GeminiLlmInstance,
+        "find_valid_key",
+        lambda self, key: "KEY",
+    )
+    support = GeminiLlmInstance("KEY")
+    was_exception_raised = False
+    try:
+        _ = support.query("Hello there")
+    except RuntimeError:
+        was_exception_raised = True
+    assert was_exception_raised is True
+
+
+if __name__ == "__main__":
+    unittest.main()

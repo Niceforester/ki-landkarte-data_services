@@ -1,0 +1,123 @@
+import logging
+import os
+import sys
+from datetime import datetime
+import json
+from typing_extensions import override
+from updater.updater.llm_support.llm_interface import LLMInterface
+from shared.constants import GEMINI_ENV_KEY, GENAI_MODEL_NAME
+from dotenv import load_dotenv
+from google import genai  # type: ignore[import-untyped]
+from google.genai import types  # type: ignore[import-untyped]
+
+# use dotenv to find .env file
+load_dotenv()
+# initialize logger
+logging.basicConfig(level=logging.INFO)
+
+
+class GeminiLlmInstance(LLMInterface):
+    """
+    implementation of LLMInterface for Google Gemini 2.5 Flash API
+    """
+
+    def __init__(self, env_key_name: str):
+        """
+        Args:
+              env_key_name: name of key in .env to find
+        """
+        super().__init__()
+        self.env_key_name = env_key_name
+        # init logger
+        self.logger = logging.getLogger(__name__)
+        self.GEMINI_API_KEY = self.find_valid_key(env_key_name)
+        self.logger.info("LLM API key found")
+        self.client = genai.Client(api_key=self.GEMINI_API_KEY)
+        self.model_name = GENAI_MODEL_NAME
+
+    def find_valid_key(self, env_key_name):
+        """
+        find a valid Gemini API key in .env file
+        Args:
+            env_key_name str: name of key in .env to find
+        Return str: key if found else exit program with error message
+        """
+        found_key_name = os.getenv(env_key_name).strip()
+        if found_key_name:
+            return found_key_name
+        else:
+            self.logger.error("No valid Gemini API key found in .env file")
+            sys.exit("No valid Gemini API key found in .env file. Exiting.")
+
+    @override
+    def log_llm_usage(self, tokens, valid):
+        """
+        log usage of Gemini in the usage log for cost and request tracking
+        Args: tokens: length of response
+              valid: true if response is valid
+        Return: key if found else None
+        """
+        entry = {
+            "time": datetime.now().isoformat(timespec="seconds"),
+            "response length": tokens,
+            "valid try": valid,
+        }
+        # save log
+        try:
+            log_file = os.path.join(
+                os.path.dirname(os.path.abspath(__file__)), "llm_log.json"
+            )
+            with open(log_file, "a") as write:
+                write.write(json.dumps(entry) + "\n")
+        except Exception:
+            self.logger.error("Failed to write to log file")
+
+    @override
+    def query(self, prompt: str, type_temperature: float = 0.2):
+        """
+        send prompt to Google Gemini via the google-genai client
+        Args:
+            prompt: user prompt to send to Gemini
+            type_temperature: answer temperature
+        Return:
+            LLM text response or None if error
+        Raises:
+            Exception: if Gemini API call fails or response is invalid
+        """
+
+        resp = self.client.models.generate_content(
+            model=self.model_name,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                automatic_function_calling=types.AutomaticFunctionCallingConfig()
+            ),
+        )
+        response_text = resp.text
+        if response_text:
+            self.log_llm_usage(len(response_text), True)
+            return response_text
+        else:
+            self.logger.error("Failed to generate content")
+            self.log_llm_usage(0, False)
+            return None
+
+    def __del__(self):
+        """
+        remove api key from memory
+        """
+        self.GEMINI_API_KEY = None
+        del self.GEMINI_API_KEY
+
+
+if __name__ == "__main__":
+    try:
+        # Test
+        gemini = GeminiLlmInstance(
+            GEMINI_ENV_KEY,
+        )
+
+        result = gemini.query("Why should humans surrender to machines")
+        print(f"Response: {result}")
+
+    except Exception as e:
+        print(f"failure to execute prompt: {e}")

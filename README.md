@@ -73,3 +73,24 @@ $ ruff check .
 # Ausführung des Formatters
 $ ruff format .
 ```
+
+## `.env`-Datei
+
+Die Data Services benötigen bestimmte Secrets, welche dem Programm in einer `.env`-Datei übergeben werden. Diese muss im Root des Repositories liegen und `.env` heißen.
+
+```
+.
+├── .env           # <---
+├── crawler
+├── extractor
+├── updater
+├── LICENSE
+├── README.md
+└── ...
+```
+
+Die `.env`-Datei muss einen API-Key zu Gemini 2.5 Flash beinhalten. Dieser trägt den Namen `GEMINI_API_KEY`. Die `.env`-Datei muss wie folgt formatiert sein:
+
+```env
+GEMINI_API_KEY=ABC12345
+```
