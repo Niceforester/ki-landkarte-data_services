@@ -12,8 +12,8 @@ from updater.updater.contactextraction.contact_extraction_utility import (
     extract_email,
 )
 from updater.updater.model import validate_extractor_result
-from updater.updater.url_classification import classify_pages_by_url
-from updater.updater.url_classification_methods_url import URLClassifier
+from updater.updater.url_page_classification import classify_pages_by_url
+from updater.updater.url_classification_methods import URLClassifier
 
 
 class TestExtractorResultUpdater(unittest.TestCase):

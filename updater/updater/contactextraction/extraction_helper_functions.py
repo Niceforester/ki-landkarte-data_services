@@ -85,7 +85,7 @@ COMMON_ENCODING_BUGS = {
 
 def get_german_legal_form():
     """
-    Return list of legal company forms.
+    Returns list of legal company forms.
     Returns: GERMAN_LEGAL:FORMS list
     """
     return GERMAN_LEGAL_FORMS

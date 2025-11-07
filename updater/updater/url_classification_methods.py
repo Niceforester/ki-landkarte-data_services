@@ -1,6 +1,6 @@
 import re
-from typing import Dict, Optional, List
-from .preprocessing import cut_text_snippet, normalize_url
+from typing import Dict, Optional
+from updater.updater.preprocessing import cut_text_snippet, normalize_url
 from updater.updater.classificationsmethods.train_svm_for_url import URLSSVMClassifier
 import os
 
@@ -55,8 +55,7 @@ class URLClassifier:
         Args:
         model_path str: default: ´<component-dir>/svm_saved_model.joblib´
 
-        Returns:
-        URLClassifier: Instance with an SVM model loaded or only regex if not found
+        Returns URLClassifier: Instance with an SVM model loaded or only regex if not found
         """
         try:
             self.svm: Optional[URLSSVMClassifier] = URLSSVMClassifier(model_path)
@@ -88,28 +87,20 @@ class URLClassifier:
         Args:
             page dict: Dict with page content and url.
 
-        Returns: str: predicted category label or None if no label is predicted.
+        Return str: predicted category label or None if no label is predicted.
         """
         url = normalize_url(page.get("url", ""))
         if url:
             label = self.classify_url_rule_based(url)
-            # check if label is created for page
+            # check if a label is created for the page
             if label:
                 return label
             text = cut_text_snippet(page)
-            # Fallback to a pretrained model
+            # fallback to a pretrained model
             if self.svm is not None:
                 pred = self.svm.predict(text, url)
                 margin = self.svm.decision_margin(text, url)
-                # defined margin for decision is 0.5
+                # the defined margin for decision is 0.5
                 if margin >= 0.5:
                     return pred
         return None
-
-    def classify_pages(self, pages: List[Dict]) -> List[Optional[str]]:
-        """
-        Classify every page dict in *pages*.
-        Args: pages list: list of page dicts.
-        Returns: list: list of predicted labels for each page.
-        """
-        return [self.classify_url_all_methods(p) for p in pages]

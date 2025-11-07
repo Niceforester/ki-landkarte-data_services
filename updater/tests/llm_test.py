@@ -1,16 +1,19 @@
 import unittest
+
+from shared.constants import GEMINI_ENV_KEY_NAME
 from updater.updater.llm_support.gemini_api import GeminiLlmInstance
 from updater.updater.llm_support import gemini_api
+import os
+
+os.environ.setdefault(GEMINI_ENV_KEY_NAME, "dummy")
 
 
 # fake client
 class FakeGenaiClient:
     """
     Mock class to simulate a successful response from the Gemini.
-
     Attributes:
     status_code (int): HTTP status code set to 200 to simulate success.
-
     Methods:
     gemini_valid_answer()
     """
@@ -102,6 +105,13 @@ def test_with_key_and_mock_url(monkeypatch):
         gemini_api.genai, "Client", lambda api_key=None: FakeGenaiClient()
     )
 
+    # mock Promptfactory
+    monkeypatch.setattr(
+        gemini_api,
+        "PromptFactory",
+        lambda *args, **kwargs: object(),
+    )
+
     # mock find_valid_key(key_path, env_key_name) to just return KEY
     monkeypatch.setattr(
         GeminiLlmInstance,
@@ -110,7 +120,7 @@ def test_with_key_and_mock_url(monkeypatch):
     )
 
     # initialize LLM_Support with mock key and mock url
-    support = GeminiLlmInstance("KEY")
+    support = GeminiLlmInstance("KEY", "template")
     assert support.GEMINI_API_KEY == "KEY"
     result = support.query("Hello there")
     assert result == "Mock Answer"
@@ -127,9 +137,16 @@ def test_error_handling(monkeypatch):
     monkeypatch.setattr(
         gemini_api.genai, "Client", lambda api_key=None: FakeGenaiClientNoText()
     )
-    monkeypatch.setenv("KEY", "dummy")
+    # mock Promptfactory
+    monkeypatch.setattr(
+        gemini_api,
+        "PromptFactory",
+        lambda *args, **kwargs: object(),
+    )
+    monkeypatch.setenv("KEY", "KEY")
 
-    support = GeminiLlmInstance("KEY")
+    support = GeminiLlmInstance("KEY", "template")
+    assert support.GEMINI_API_KEY == "KEY"
     result = support.query("Prompt")
     assert result is None
 
@@ -150,7 +167,13 @@ def test_service_unavailable_503(monkeypatch):
         "find_valid_key",
         lambda self, key: "KEY",
     )
-    support = GeminiLlmInstance("KEY")
+    # mock Promptfactory
+    monkeypatch.setattr(
+        gemini_api,
+        "PromptFactory",
+        lambda *args, **kwargs: object(),
+    )
+    support = GeminiLlmInstance("KEY", "template")
     was_exception_raised = False
     try:
         _ = support.query("Hello there")

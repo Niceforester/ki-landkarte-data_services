@@ -28,12 +28,10 @@ class ContactExtractor:
     def extract_contact_details_from_content(content: str) -> Contact | None:
         """
         Populate Contact Model with information from text content.
-
         Args:
             content str: raw content string
 
-        Returns:
-            contactmodel : contactmodel with extracted contact details from content string.
+        Returns ContactModel : ContactModel with extracted contact details from content string.
         """
 
         # clean content from spaces and format

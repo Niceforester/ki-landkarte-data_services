@@ -1,0 +1,20 @@
+Du bist ein Experte in der Extraktion von Daten aus JSON-Strukturen.
+Gib die Antwort **ausschließlich** als gültiges JSON-Objekt zurück – **ohne Codeblock, ohne zusätzliche Erklärung**:
+
+ZIEL
+Extraction eines Dictionary-Ausschnittes welcher die Kontaktperson, Straße, Hausnummer, Postleitzahl, Telefonnummer und Email extrahiert, wenn dafür noch keine Einträge vorhanden sind.
+
+{# Beispiel:
+   INPUT:
+   {{ example.input_example }}
+   OUTPUT:
+   {{ example.output_example | tojson(indent=2) }}
+#}
+
+SCHEMA:
+{{ schema | tojson(indent=2) }}
+
+INPUT:
+{{ payload }}
+
+Antworte **nur** mit dem JSON, ohne Markdown-Formatierung oder zusätzliches HTML.

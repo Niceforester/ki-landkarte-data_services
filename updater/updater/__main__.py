@@ -1,12 +1,16 @@
 import argparse
 import asyncio
 import json
+import os
 
+from shared.constants import GEMINI_ENV_KEY_NAME
 from shared.models.extractor_result import ExtractorResult
 from shared.models.updater_result import UpdaterResult
 from shared.rabbitmq.rabbitmq_ds import run_worker_loop
 from updater.updater.input import load_extractor_result
+from updater.updater.llm_support.gemini_api import GeminiLlmInstance
 from updater.updater.model import create_updater_result, validate_extractor_result
+
 
 UPDATER_INPUT = "UPDATER_INPUT_QUEUE"
 UPDATER_OUTPUT = "UPDATER_OUTPUT_QUEUE"
@@ -14,16 +18,9 @@ UPDATER_OUTPUT = "UPDATER_OUTPUT_QUEUE"
 
 async def update(task: str) -> str:
     """
-    Entry point for the Mock-Updater CLI.
-
-    This function:
-    - Parses command-line arguments.
-    - Loads an ExtractorResult from a JSON file.
-    - Validates the result.
-    - Converts it to a UpdaterResult if valid.
-    - Prints the UpdaterResult as JSON.
+    Process the extractor result to an UpdaterResult.
     :param task: The task message given from rabbit mq.
-    :return: The updater output.
+    :return: The updater result as a JSON string.
     """
 
     task_json: dict = json.loads(task)
@@ -36,8 +33,16 @@ async def update(task: str) -> str:
             print(f" - {error}")
         raise Exception("Validation failed.")
 
-    # Create and print updater result
-    updater_result: UpdaterResult = create_updater_result(extractor_result)
+    template_dir = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "llm_support", "templates"
+    )
+
+    # one instance of gemini
+    gemini = GeminiLlmInstance(
+        env_key_name=GEMINI_ENV_KEY_NAME,
+        template_dir=template_dir,
+    )
+    updater_result: UpdaterResult = create_updater_result(extractor_result, gemini)
 
     return updater_result.model_dump_json()
 
@@ -60,7 +65,7 @@ def main():
             # only update if extractor_result is a valid json
             if extractor_result:
                 updater_result: str = asyncio.run(update(json.dumps(extractor_result)))
-                print(json.dumps(updater_result, indent=2, ensure_ascii=False))
+                print(updater_result)
         except Exception as e:
             print("Failed to load extractor result:", e)
     else:

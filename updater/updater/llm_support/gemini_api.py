@@ -3,9 +3,10 @@ import os
 import sys
 from datetime import datetime
 import json
-from typing_extensions import override
 from updater.updater.llm_support.llm_interface import LLMInterface
-from shared.constants import GEMINI_ENV_KEY, GENAI_MODEL_NAME
+from updater.updater.llm_support.prompt_builder import PromptFactory
+from typing_extensions import override
+from shared.constants import GEMINI_ENV_KEY_NAME, GENAI_MODEL_NAME
 from dotenv import load_dotenv
 from google import genai  # type: ignore[import-untyped]
 from google.genai import types  # type: ignore[import-untyped]
@@ -21,7 +22,10 @@ class GeminiLlmInstance(LLMInterface):
     implementation of LLMInterface for Google Gemini 2.5 Flash API
     """
 
-    def __init__(self, env_key_name: str):
+    # enforce response in german
+    __GERMAN_REINFORCEMENT_PROMPT = "ausschließlich auf deutsch antworten"
+
+    def __init__(self, env_key_name: str, template_dir: str = "templates"):
         """
         Args:
               env_key_name: name of key in .env to find
@@ -34,6 +38,8 @@ class GeminiLlmInstance(LLMInterface):
         self.logger.info("LLM API key found")
         self.client = genai.Client(api_key=self.GEMINI_API_KEY)
         self.model_name = GENAI_MODEL_NAME
+        # Prompt factory for most deterministic extraction with llm
+        self.prompt_factory = PromptFactory(template_dir)
 
     def find_valid_key(self, env_key_name):
         """
@@ -42,11 +48,12 @@ class GeminiLlmInstance(LLMInterface):
             env_key_name str: name of key in .env to find
         Return str: key if found else exit program with error message
         """
-        found_key_name = os.getenv(env_key_name).strip()
+        found_key_name = os.getenv(env_key_name)
         if found_key_name:
-            return found_key_name
+            return found_key_name.strip()
         else:
             self.logger.error("No valid Gemini API key found in .env file")
+            # TODO: add fallback logic
             sys.exit("No valid Gemini API key found in .env file. Exiting.")
 
     @override
@@ -55,7 +62,7 @@ class GeminiLlmInstance(LLMInterface):
         log usage of Gemini in the usage log for cost and request tracking
         Args: tokens: length of response
               valid: true if response is valid
-        Return: key if found else None
+        Returns: key if found else None
         """
         entry = {
             "time": datetime.now().isoformat(timespec="seconds"),
@@ -73,13 +80,14 @@ class GeminiLlmInstance(LLMInterface):
             self.logger.error("Failed to write to log file")
 
     @override
-    def query(self, prompt: str, type_temperature: float = 0.2):
+    def query(self, prompt: str, temperature: float = 0.2):
         """
         send prompt to Google Gemini via the google-genai client
         Args:
             prompt: user prompt to send to Gemini
-            type_temperature: answer temperature
-        Return:
+            temperature: model temperature, defines the degree of freedom in the model's output, value between 0 and 1,
+                         low is more deterministic, high is more creative
+        Returns:
             LLM text response or None if error
         Raises:
             Exception: if Gemini API call fails or response is invalid
@@ -101,6 +109,21 @@ class GeminiLlmInstance(LLMInterface):
             self.log_llm_usage(0, False)
             return None
 
+    def build_query(self, task: PromptFactory.Task, **prompt_args) -> str:
+        """
+        Build the prompt via prompt-factory and prompt Gemini with task
+
+        Args:
+            task: task to decide which template to use.
+            **prompt_args: keys for the builders,
+               for example (schema, payload, example summary
+        Returns:
+            Gemini Answer string
+        """
+        prompt_obj = self.prompt_factory.create_prompt(task, **prompt_args)
+        # prompts gemini with a rendered jinja file
+        return self.query(self.__GERMAN_REINFORCEMENT_PROMPT + prompt_obj.render())
+
     def __del__(self):
         """
         remove api key from memory
@@ -113,7 +136,7 @@ if __name__ == "__main__":
     try:
         # Test
         gemini = GeminiLlmInstance(
-            GEMINI_ENV_KEY,
+            GEMINI_ENV_KEY_NAME,
         )
 
         result = gemini.query("Why should humans surrender to machines")

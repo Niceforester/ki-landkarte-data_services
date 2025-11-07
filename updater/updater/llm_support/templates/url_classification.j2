@@ -1,0 +1,20 @@
+SYSTEM:
+  Klassifiziere die dir übergebenen URLs in eine der Kategorien karriere, news, kontakt, haupt_url, genau so geschrieben.
+
+EXAMPLE:
+INPUT: https://jobs.kupper-it.com/jobs , https://jobs.kupper-it.com/blog , https://jobs.kupper-it.com/ , https://jobs.kupper-it.com/impressum
+OUTPUT:
+{ "category": "karriere"
+, "category": "news"
+, "category": "haupt_url"
+, category": "kontakt"
+}
+
+SCHEMA:
+{{ schema }}
+
+INPUT:
+{{ payload }}
+
+### END
+

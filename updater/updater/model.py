@@ -1,35 +1,40 @@
 import re
-from datetime import datetime
-from typing import List
-
-import lorem  # type: ignore
-
-from shared.models.extractor_result import ExtractorResult
-from shared.models.reference import Reference
-from shared.models.updater_result import UpdaterResult
-from shared.models.url_collection import URLCollection
-from shared.models.use_case import UseCase
-from updater.updater.contactextraction.contact_extraction import ContactExtractor
 from updater.updater.contactextraction.contact_extraction_utility import (
     extract_company_name,
 )
-from updater.updater.url_classification_methods_url import URLClassifier
+from datetime import datetime
+from updater.updater.llm_support.page_selection import (
+    PagePicker,
+    UrlClassifierStrategy,
+    LLMTask,
+)
+from shared.models.extractor_result import ExtractorResult
+from shared.models.updater_result import UpdaterResult
+from shared.models.url_collection import URLCollection
+from updater.updater.contactextraction.contact_extraction import ContactExtractor
+from updater.updater.llm_support.prompt_builder import PromptFactory
+from updater.updater.url_classification_methods import URLClassifier
+from updater.updater.llm_support.llm_interface import LLMInterface
 
 
-def create_updater_result(extractor_result: ExtractorResult) -> UpdaterResult:
+def create_updater_result(
+    extractor_result: ExtractorResult, llm: LLMInterface
+) -> UpdaterResult:
     """
     Create a complete UpdaterResult dictionary from an ExtractorResult.
 
     Args:
     extractor_result dict: ExtractorResult for website
+    llm: LLMInterface for query building and model interaction.
 
-    Returns:
-    dict: UpdaterResult with extracted and mocked data.
+    Returns dict: UpdaterResult with extracted and mocked data.
     """
     # fallback for ExtractorResult saved as dict
     if isinstance(extractor_result, dict):
         # convert to ExtractorResult-Model
         extractor_result = ExtractorResult(**extractor_result)
+
+    pages = extractor_result.pages
 
     all_content = " ".join(p.content or "" for p in extractor_result.pages)
 
@@ -37,6 +42,33 @@ def create_updater_result(extractor_result: ExtractorResult) -> UpdaterResult:
     company_name = (
         extract_company_name(all_content, extractor_result.pages[0].url) or ""
     )
+    # Task specifications for company description
+    description_spec = LLMTask(
+        name="description_task",
+        required_keywords={"about", "news", "haupt_url"},
+        optional_keywords={
+            "company",
+            "press",
+            "contact",
+            "Kontakt",
+            "Unternehmen",
+            "about",
+            "news",
+        },
+        max_chars=6000,
+    )
+    # instances of url classifier and page picker
+    # create payload for description
+    page_picker = PagePicker([UrlClassifierStrategy()])
+
+    # Page-Modelle to Dicts
+    page_dicts = [p.model_dump() for p in pages]
+
+    # create payload for description
+    desc_pages = page_picker.pick(page_dicts, description_spec)
+
+    # with separators ---- helps model with working in order
+    llm_payload = "\n\n---\n\n".join(p["content"] for p in desc_pages)
 
     # classify url
     classifier = URLClassifier()
@@ -54,47 +86,41 @@ def create_updater_result(extractor_result: ExtractorResult) -> UpdaterResult:
         ContactExtractor, extractor_result
     )
 
-    # mock
-    use_cases: List[UseCase] = [
-        UseCase(
-            title=lorem.get_word(count=3),
-            description=lorem.get_paragraph(),
-            references=[
-                Reference(
-                    url="https://www.example.com/referenzen",
-                    company_name=lorem.get_word(count=2),
-                ),
-            ],
-        )
-    ]
-
     # return populated UpdaterResult
     return UpdaterResult(
         cid=extractor_result.cid,
         tax_no=extractor_result.tax_no,
         urls=urls,
-        logo="https://www.example.com/logo.png",
+        logo="",
         name=company_name,
-        tags=[
-            lorem.get_word(count=1),
-            lorem.get_word(count=1),
-            lorem.get_word(count=1),
-        ],
-        description_long=lorem.get_paragraph(),
-        description_short=lorem.get_paragraph(),
-        use_cases=use_cases,
-        references=[
-            Reference(
-                url="https://www.example.com/referenzen",
-                company_name=lorem.get_word(count=2),
-            )
-        ],
+        tags=[],
+        description_long=llm.build_query(
+            task=PromptFactory.Task.DESCRIPTION_LONG,
+            payload=llm_payload,
+            schema={"summary": "string"},
+            example={
+                "input_example": "KUPPER IT ist ein IT-Dienstleister …",
+                "output_example": {
+                    "summary": "KUPPER IT GmbH ist ein etabliertes mittelständisches IT-Systemhaus mit Hauptsitz in Leipzig und weiteren Standorten in Berlin, Chemnitz, Ilmenau, Görlitz und Dresden. Seit der Gründung im Jahr 1993 bietet das Unternehmen umfassende IT-Dienstleistungen für Geschäftskunden in Mitteldeutschland. KUPPER IT betreibt eigene hochverfügbare Rechenzentren in Deutschland und ist spezialisiert auf Cloud-Lösungen, IT-Infrastruktur, IT-Sicherheit, Softwareentwicklung und Managed Services. Zum Leistungsangebot gehören unter anderem Cloud-Backup, virtuelle Server, Netzwerk- und Systemadministration, Security-Checks sowie die Digitalisierung von Geschäftsprozessen. Besonders im Bereich IT-Sicherheit setzt das Unternehmen auf zertifizierte Standards wie ISO 9001, ISO 27001 und ISO 27018. KUPPER IT arbeitet mit namhaften Technologiepartnern wie Cisco, Microsoft, Lenovo, Veeam und NetApp zusammen. Darüber hinaus engagiert sich das Unternehmen in regionalen Netzwerken wie dem Cluster IT Mitteldeutschland und dem eco-Verband der Internetwirtschaft. Mit rund 100 Mitarbeitenden versteht sich KUPPER IT als zuverlässiger IT-Versorger, der Unternehmen in der digitalen Transformation begleitet. Durch kontinuierliche Investitionen in Infrastruktur, Personal und Innovation stellt das Unternehmen moderne, skalierbare und sichere IT-Lösungen bereit, die an individuelle Kundenanforderungen angepasst sind. KUPPER IT steht für regionale Nähe, technische Kompetenz und langfristige Partnerschaften."
+                },
+            },
+        ),
+        description_short=llm.build_query(
+            task=PromptFactory.Task.DESCRIPTION_SHORT,
+            payload=llm_payload,
+            schema={"summary": "string"},
+            example={
+                "input_example": "KUPPER IT ist ein IT-Dienstleister …",
+                "output_example": {
+                    "summary": "KUPPER IT GmbH ist ein etabliertes mittelständisches IT-Systemhaus mit Hauptsitz in Leipzig und weiteren Standorten in Berlin, Chemnitz, Ilmenau, Görlitz und Dresden. Seit der Gründung im Jahr 1993 bietet das Unternehmen umfassende IT-Dienstleistungen für Geschäftskunden in Mitteldeutschland. KUPPER IT betreibt eigene hochverfügbare Rechenzentren in Deutschland und ist spezialisiert auf Cloud-Lösungen, IT-Infrastruktur, IT-Sicherheit, Softwareentwicklung und Managed Services. Zum Leistungsangebot gehören unter anderem Cloud-Backup, virtuelle Server, Netzwerk- und Systemadministration, Security-Checks sowie die Digitalisierung von Geschäftsprozessen. Besonders im Bereich IT-Sicherheit setzt das Unternehmen auf zertifizierte Standards wie ISO 9001, ISO 27001 und ISO 27018. KUPPER IT arbeitet mit namhaften Technologiepartnern wie Cisco, Microsoft, Lenovo, Veeam und NetApp zusammen. Darüber hinaus engagiert sich das Unternehmen in regionalen Netzwerken wie dem Cluster IT Mitteldeutschland und dem eco-Verband der Internetwirtschaft. Mit rund 100 Mitarbeitenden versteht sich KUPPER IT als zuverlässiger IT-Versorger, der Unternehmen in der digitalen Transformation begleitet. Durch kontinuierliche Investitionen in Infrastruktur, Personal und Innovation stellt das Unternehmen moderne, skalierbare und sichere IT-Lösungen bereit, die an individuelle Kundenanforderungen angepasst sind. KUPPER IT steht für regionale Nähe, technische Kompetenz und langfristige Partnerschaften."
+                },
+            },
+        ),
+        use_cases=[],
+        references=[],
         contact=contact,
         last_update=datetime.today(),
-        key_facts=[
-            lorem.get_word(count=2),
-            lorem.get_word(count=2),
-        ],
+        key_facts=[],
     )
 
 

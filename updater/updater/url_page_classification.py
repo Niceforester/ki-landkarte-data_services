@@ -1,4 +1,4 @@
-from .url_classification_methods_url import URLClassifier
+from updater.updater.url_classification_methods import URLClassifier
 
 # instance of used url classifier
 url_classifier = URLClassifier()
@@ -10,8 +10,7 @@ def classify_pages_by_url(pages: list[dict]):
     Args:
     pages list[dict]: pages from ExtractorResult
 
-    Returns:
-    dict: url mapping on categories
+    Returns dict: url mapping on categories
     """
     # get urls from the pages and populate array with them
     urls = []
@@ -25,7 +24,7 @@ def classify_pages_by_url(pages: list[dict]):
         "career": "",
         "news": "",
     }
-
+    # match categories to a category map
     for i, url_category in enumerate(results):
         if url_category in category_map:
             category_map[url_category] = urls[i]
