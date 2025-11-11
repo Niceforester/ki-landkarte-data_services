@@ -1,12 +1,17 @@
 import asyncio
+from typing import List
 
-from shared.rabbitmq.data_service_logger import setup_logger
-from shared.rabbitmq.rabbitmq_ds import run_worker_loop
+from shared.models.crawl_request import CrawlRequest
+from shared.models.crawl_results import CrawlResult
+from shared.models.reference_object import ReferenceObject
+from shared.services.data_service_logger import setup_logger
+from shared.services.rabbitmq_ds import run_worker_loop
 import argparse
 import os
 import json
 from json import JSONDecodeError
 import logging
+from shared.services.api_connection import post_crawl_result
 
 from crawler.crawler.crawl import crawl
 
@@ -20,6 +25,9 @@ async def crawler_worker_function(input_str: str) -> str:
 
     Converts a JSON-formatted input string into a crawl request,
     executes the crawling process, and returns the results as a JSON string.
+    Receives a JSON-formatted CrawlRequest from RabbitMQ (a list of URLs),
+    executes the crawling process, posts each CrawlResult to the API,
+    and returns references to the uploaded results as a JSON string.
 
     Args:
         input_str: JSON-formatted string containing URLs to crawl.
@@ -33,17 +41,21 @@ async def crawler_worker_function(input_str: str) -> str:
     """
     logging.info("CrawlRequest JSON received: " + input_str)
     try:
-        results = crawl(input_str)
+        request: CrawlRequest = CrawlRequest.model_validate_json(input_str)
+        results: List[CrawlResult] = crawl(request)
 
-        if results:
-            result_json = [
-                json.loads(crawl_results.model_dump_json()) for crawl_results in results
-            ]
-            logging.info("CrawlResult JSON is about to return")
-            return json.dumps(result_json, ensure_ascii=False)
-        else:
-            logging.error("Nothing was crawled")
-            raise Exception("error: Nothing crawled.")
+        references: List[ReferenceObject] = []
+        for result in results:
+            try:
+                reference_object = await post_crawl_result(result)
+                references.append(reference_object)
+                logging.info(f"Uploaded CrawlResult (Ref: {reference_object.id})")
+            except Exception as upload_err:
+                logging.error(f"Failed to upload CrawlResult: {upload_err}")
+
+        logging.info(f"Returned ReferenceObjects to RabbitMQ: {references}")
+        return json.dumps([ref.model_dump() for ref in references], ensure_ascii=True)
+
     except Exception as e:
         logging.error(f"Crawling failed: {e}")
         raise Exception(f"Crawling failed: {e}")
@@ -52,25 +64,32 @@ async def crawler_worker_function(input_str: str) -> str:
 def main():
     """Main entry point for the crawler service.
 
-    This function either:
-      - Runs the crawler locally on a provided JSON file using `--file`, or
-      - Starts the asynchronous worker loop that listens to RabbitMQ queues
-        (`CRAWLER_INPUT_QUEUE` and `CRAWLER_OUTPUT_QUEUE`).
+    Parses optional command-line arguments and either:
+      1. Runs the crawler locally on a provided JSON file (`--file`), or
+      2. Starts the asynchronous worker loop that listens to RabbitMQ queues
+         (`CRAWLER_INPUT_QUEUE` and `CRAWLER_OUTPUT_QUEUE`).
+
+    If `--use-api` is provided, crawl results are automatically uploaded to the API
+    instead of only being written locally.
 
     Args:
         None. (Command-line arguments are parsed internally.)
 
     Returns:
-        None. The function writes crawl results to a JSON file or sends
-        them to the RabbitMQ output queue.
+        None. The function either writes crawl results to a local JSON file
+        or uploads them to the API, depending on the provided flags.
 
     Raises:
         JSONDecodeError: If the input file contains invalid JSON.
-        Exception: For general runtime errors during crawling or file I/O.
+        Exception: If an error occurs during crawling, file I/O, or API interaction.
     """
     parser = argparse.ArgumentParser()
     parser.add_argument("--file", help="Path to JSON file")
-
+    parser.add_argument(
+        "--use-api",
+        action="store_true",
+        help="Enable API mode to upload crawl results automatically.",
+    )
     args, _ = parser.parse_known_args()
 
     setup_logger()
@@ -80,7 +99,9 @@ def main():
             # Input-file is opened as a file
             with open(args.file, "r") as f:
                 input_string = f.read()
-            crawl_results = crawl(input_string)
+            crawl_request: CrawlRequest = CrawlRequest.model_validate_json(input_string)
+
+            crawl_results: List[CrawlResult] = crawl(crawl_request)
 
             crawl_results_json = [
                 json.loads(crawl_result.model_dump_json())
@@ -92,6 +113,16 @@ def main():
             # save in .json file
             with open(target_file, "w", encoding="utf-8") as f:
                 json.dump(crawl_results_json, f, indent=2, ensure_ascii=False)
+
+            if args.use_api:
+                logging.info("Uploading crawl results to API...")
+                references = []
+                for result in crawl_results:
+                    reference_object = asyncio.run(post_crawl_result(result))
+                    references.append(reference_object)
+                logging.info(f"Collected references: {references}")
+                logging.info(f"Posted {len(references)} results to API")
+
         except JSONDecodeError as e:
             logging.error(f"Error reading JSON: {e}")
         except Exception as e:

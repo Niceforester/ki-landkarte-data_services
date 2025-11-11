@@ -1,7 +1,7 @@
 import pytest
 import asyncio
 from unittest.mock import AsyncMock, patch
-from shared.rabbitmq.rabbitmq_ds import run_worker_loop, publish_message
+from shared.services.rabbitmq_ds import run_worker_loop, publish_message
 from aiormq import AMQPConnectionError
 
 
@@ -30,7 +30,7 @@ async def test_run_worker_loop_handles_connection_errors():
     Verifies that the exception is caught and the loop does not crash.
     """
     with patch(
-        "shared.rabbitmq.rabbitmq_ds.get_channel",
+        "shared.services.rabbitmq_ds.get_channel",
         side_effect=AMQPConnectionError("conn error"),
     ) as mock_get_channel:
         # run_worker_loop should catch this and sleep instead of crashing

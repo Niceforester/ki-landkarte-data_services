@@ -214,3 +214,4 @@ extractor/tests/assets/extracted_results.json
 
 # Updater
 *log.json
+updater/updater/updated_results.json

@@ -1,8 +1,14 @@
+import logging
+import os
 import re
+
+from shared.constants import GEMINI_ENV_KEY_NAME
 from updater.updater.contactextraction.contact_extraction_utility import (
     extract_company_name,
 )
 from datetime import datetime
+
+from updater.updater.llm_support.gemini_api import GeminiLlmInstance
 from updater.updater.llm_support.page_selection import (
     PagePicker,
     UrlClassifierStrategy,
@@ -163,3 +169,27 @@ def validate_extractor_result(
     if errors:
         return False, errors
     return True, []
+
+
+def update(extractor_result: ExtractorResult) -> UpdaterResult:
+    # Validate input
+    is_valid, errors = validate_extractor_result(extractor_result)
+    if not is_valid:
+        logging.error(f"Validation failed with {len(errors)} errors.")
+        for err in errors:
+            logging.error(f" - {err}")
+        raise Exception("Validation failed.")
+
+    # Create UpdaterResult
+    template_dir = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "llm_support", "templates"
+    )
+
+    # one instance of gemini
+    gemini = GeminiLlmInstance(
+        env_key_name=GEMINI_ENV_KEY_NAME,
+        template_dir=template_dir,
+    )
+    updater_result: UpdaterResult = create_updater_result(extractor_result, gemini)
+    logging.info("UpdaterResult successfully created")
+    return updater_result

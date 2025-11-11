@@ -1,6 +1,7 @@
 import unittest
 from datetime import datetime
 
+
 from shared.models.contact import Contact
 from shared.models.extractor_result import ExtractorResult
 from shared.models.page import Page
@@ -284,7 +285,3 @@ class TestExtractorResultUpdater(unittest.TestCase):
         res = classify_pages_by_url(pages)
         self.assertEqual(res["main"], "https://firma.de/")
         self.assertEqual(res["career"], "https://firma.de/career")
-
-
-if __name__ == "__main__":
-    unittest.main()

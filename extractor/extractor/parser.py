@@ -1,3 +1,4 @@
+import logging
 from typing import List, Any, cast
 from lxml import etree, html
 from bs4 import BeautifulSoup
@@ -112,7 +113,8 @@ def find_imprint_in_crawlresult(crawl: CrawlResult) -> Page | None:
       otherwise None.
     """
     for page in crawl.pages:  # check URL
-        if "impressum" or "imprint" in page.url.lower():
+        if "impressum" in page.url.lower() or "imprint" in page.url.lower():
+            logging.info(f"Found impressum page: {page.url}")
             return page
 
     # alternatively use BeautifulSoup to analyze the headings, titles

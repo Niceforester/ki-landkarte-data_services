@@ -2,7 +2,7 @@ from typing import List
 from pydantic import BaseModel
 
 
-class Urls(BaseModel):
+class CrawlRequest(BaseModel):
     """
     represents list of urls for crawler
 

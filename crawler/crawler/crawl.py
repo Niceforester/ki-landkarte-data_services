@@ -1,11 +1,12 @@
-import json
 from crawler.crawler.visit_web import get_html, validate, find_links
 from typing import List
+
+from shared.models.crawl_request import CrawlRequest
 from shared.models.crawl_results import CrawlResult
 import logging
 
 
-def crawl(input_urls: str) -> List[CrawlResult]:
+def crawl(request: CrawlRequest) -> List[CrawlResult]:
     """Crawls a list of given URLs and their subpages.
 
     The function takes a JSON-formatted string containing URLs, validates them,
@@ -15,7 +16,7 @@ def crawl(input_urls: str) -> List[CrawlResult]:
     successfully fetched pages.
 
     Args:
-        input_urls: A JSON-formatted string containing a key `"urls"` with a list of URLs to crawl.
+       request: A CrawlRequest Object containing the urls to crawl.
 
     Returns:
         A list of `CrawlResult` objects. Each object contains the top-level domain and
@@ -26,17 +27,11 @@ def crawl(input_urls: str) -> List[CrawlResult]:
         KeyError: If the JSON does not contain the `"urls"` key.
         Exception: For unexpected errors during crawling or network requests.
     """
-    # Json Input is transformed to a dictionary
-    urls_dict = json.loads(input_urls)
-
-    if "urls" not in urls_dict:
+    if not request.urls:
         return []
 
-    # list of URLs is extracted from the dictionary
-    urls_list: List[str] = urls_dict["urls"]
-
     # check the url syntax and put it in a list of validated URLs
-    urls_valid: List[str] = validate(urls_list)
+    urls_valid: List[str] = validate(request.urls)
     logging.info(f"Valid URLs: {len(urls_valid)}")
 
     # List of CrawlResults is initialized

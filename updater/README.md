@@ -1,14 +1,15 @@
 # Updater
 
-Dem Updater wird eine JSON-Repräsentation eines [`ExtractorResult`](https://gitlab.dit.htwk-leipzig.de/ki-landkarte/doc/-/blob/main/Implementierung/Architektur.adoc?ref_type=heads#user-content-extractorresult)s übergeben, welches vom Extractor erstellt wird.
+Dem Updater wird eine JSON-Repräsentation eines [`ExtractorResult`](https://gitlab.dit.htwk-leipzig.de/ki-landkarte/doc/-/blob/main/Implementierung/Architektur.adoc?ref_type=heads#user-content-extractorresult)s oder ein ReferenceObject, der (in der Datenbank gespeicherten) Datei übergeben, welches vom Extractor erstellt wird.
 
 Der Service kann über zwei Varianten verwendet werden:
 
 1. Übergabe einer Datei und Ausgabe des Resultats in der Konsole
-2. Start ohne Datei, Eingabe und Ausgabe über RabbitMQ
+2. Übergabe einer Datei und Ausgabe des Resultats über API an Backend (Ausgabe ReferenceObject in der Konsole)
+3. Start mit API, Eingabe über RabbitMQ oder Backend und Ausgabe über API an Backend (ReferenceObject über RMQ)
 
 
-## Ausführung ohne RabbitMQ
+## Ausführung mit Datei als Eingabe
 
 ### Ohne Containerisierung
 
@@ -23,6 +24,7 @@ $ python -m updater.updater --file path/to/input.json
 `path/to/input.json` muss dabei durch die gewünschte Datei ersetzt werden.
 
 ### Mit Containerisierung
+
 ```shell
 # Docker-Image aus Root des Repositories bauen
 $ docker build -f updater/Dockerfile -t updater .
@@ -36,7 +38,25 @@ $ docker run --rm -v ./path/to/input.json:/app/input.json:rw,z updater --file in
 Eine Beispiel-Datei ist unter [`input.json`](./input.json) abgelegt.
 
 
-## Ausführung mit RabbitMQ-Anbindung
+## Ausführung mit Datei als Eingabe und Ausgabe über API
+
+Die vorherigen Schritte aus der [`README` der Data Services](../README.md#einzelne-services) müssen vorher umgesetzt werden.
+
+```shell
+# Docker-Image aus Root des Repositories bauen
+$ docker build -f updater/Dockerfile -t updater .
+
+# Ausführen mit Eingabe-Datei
+$ docker run --rm -v ./path/to/input.json:/app/input.json:rw,z --network=backend_default updater --file input.json --use-api
+#                      ^^^^^^^^^^^^^^^^^^ relativer Pfad zur Input-Datei
+```
+
+`path/to/input.json` muss dabei durch die gewünschte Datei ersetzt werden.
+Eine Beispiel-Datei ist unter [`input.json`](./input.json) abgelegt.
+Das Resultat wird auf der `UPDATER_OUTPUT`-Queue veröffentlicht.
+
+
+## Ausführung Standard: Ohne Eingabedatei, als Listener der RMQ Input-Queue, mit API-Interaktion
 
 Die vorherigen Schritte aus der [`README` der Data Services](../README.md#einzelne-services) müssen vorher umgesetzt werden.
 
@@ -45,11 +65,11 @@ Die vorherigen Schritte aus der [`README` der Data Services](../README.md#einzel
 $ docker build -f updater/Dockerfile -t updater .
 
 # Ausführen mit RabbitMQ-Anbindung
-$ docker run --rm --network=ds updater
+$ docker run --rm --network=backend_default updater
 ```
 
-Anschließend kann die Eingabe über das RabbitMQ-Dashboard über die `UPDATER_INPUT`-Queue erfolgen.
-Das Resultat wird auf der `UPDATER_OUTPUT`-Queue veröffentlicht.
+Anschließend kann die Eingabe eines ReferenceObjects eines Extractor Results über das RabbitMQ-Dashboard über die `UPDATER_INPUT`-Queue erfolgen.
+Das Resultat wird in der Datenbank gespeichert und die passende ID auf der `UPDATER_OUTPUT`-Queue veröffentlicht.
 
 ## LLM-Hinweise
 Der Updater verwendet das Gemini 2.5 Flash-Modell. Der API-Key muss wie in der [Haupt-README](../README.md) beschrieben in einer `.env`-Datei hinterlegt werden.

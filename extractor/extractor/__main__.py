@@ -4,12 +4,18 @@ import json
 import logging
 from json import JSONDecodeError
 
-from shared.rabbitmq.data_service_logger import setup_logger
-from shared.rabbitmq.rabbitmq_ds import run_worker_loop
+from shared.models.extractor_result import ExtractorResult
+from shared.models.reference_object import ReferenceObject
+from shared.services.data_service_logger import setup_logger
+from shared.services.rabbitmq_ds import run_worker_loop
 from .data_extraction import extract_from_crawlresult
 from shared.models.crawl_results import CrawlResult
-from shared.models.page import Page
 import os
+from shared.services.api_connection import (
+    get_crawl_result,
+    post_extractor_result,
+    delete_crawl_result,
+)
 
 EXTRACTOR_INPUT = "EXTRACTOR_INPUT_QUEUE"
 EXTRACTOR_OUTPUT = "EXTRACTOR_OUTPUT_QUEUE"
@@ -19,53 +25,86 @@ async def extractor_worker_function(input_str: str) -> str:
     """Processes a JSON-encoded CrawlResult and extracts company data.
 
     Args:
-      input_str: A JSON string representing a CrawlResult, including
+      input_str: A JSON string representing a ReferenceObject of a CrawlResult, including
         the top-level domain ('tld') and a list of pages.
 
     Returns:
-      A JSON string containing the extracted company data.
+      A JSON string containing a ReferenceObject of a CrawlResult.
 
     Raises:
       Exception: If JSON decoding, data extraction, or model conversion fails.
     """
-    logging.info("CrawlResult JSON recieved, starting extraction")
-    try:
-        data = json.loads(input_str)
-        tld = data["tld"]
-        pages = [Page(**p) for p in data["pages"]]
-        crawl = CrawlResult(tld=tld, pages=pages)
+    logging.info(
+        f"ReferenceObject {input_str} to CrawlResult received, starting extraction..."
+    )
+    crawl_reference_object: ReferenceObject | None = None
 
-        result = extract_from_crawlresult(crawl)
-        if result:
+    try:
+        # Step 1: Retrieve crawl result from API
+        crawl_reference_object = ReferenceObject.model_validate_json(input_str)
+        crawl_result: CrawlResult = await get_crawl_result(crawl_reference_object)
+
+        # Step 2: Run standard extraction process
+        extractor_result: ExtractorResult | None = extract_from_crawlresult(
+            crawl_result
+        )
+        if extractor_result:
             logging.info(
-                f"company data from CrawlResult with TLD {tld} was successfully extracted"
+                f"company data from CrawlResult with TLD {crawl_result.tld} was successfully extracted"
             )
-            return json.dumps(result.model_dump(mode="json"), ensure_ascii=False)
+
+            # Step 3: Post extracted result to API
+            logging.info("Posting extracted result to API...")
+            extractor_reference_object: ReferenceObject = await post_extractor_result(
+                extractor_result
+            )
+
+            return extractor_reference_object.model_dump_json()
         else:
-            logging.error(f"No data extracted for TLD: {tld}")
+            logging.error(f"No data extracted for TLD: {crawl_result.tld}")
             raise Exception("error: No data extracted")
     except Exception as e:
         logging.error(f"Extraction failed: {e}")
         raise Exception(f"Extraction failed: {e}")
+    finally:
+        # Step 4: Always delete processed crawl result
+        if crawl_reference_object:
+            try:
+                logging.info("Deleting processed CrawlResult from API...")
+                await delete_crawl_result(crawl_reference_object)
+            except Exception as e:
+                logging.error(f"Failed to delete CrawlResult: {e}")
 
 
 def main():
     """Main entry point for the extractor service.
 
-    Parses command-line arguments and determines whether to process
-    a JSON file locally or start the asynchronous worker loop.
+    This function either:
+      - Runs the extractor locally on a provided JSON file using `--file`, or
+      - Starts the asynchronous worker loop that listens to RabbitMQ queues
+        (`EXTRACTOR_INPUT_QUEUE` and `EXTRACTOR_OUTPUT_QUEUE`).
+
+    Args:
+        None. (Command-line arguments are parsed internally.)
 
     Behavior:
       - If '--file' is provided, loads the JSON file, performs extraction,
         prints the result, and writes it to 'extracted_results.json'.
-      - If no file is provided, starts the RabbitMQ worker loop.
+      - If `--use-api` is provided, the worker uses the API-based
+        reference handling wrapper (`id_wrapper`).
+      - Otherwise, it runs the extractor directly via RabbitMQ.
 
     Raises:
-      JSONDecodeError: If the input JSON file is invalid.
-      Exception: For general runtime or I/O errors.
+        JSONDecodeError: If the input JSON file is invalid.
+        Exception: For general runtime or I/O errors during extraction.
     """
     parser = argparse.ArgumentParser()
     parser.add_argument("--file", help="Path to JSON file")
+    parser.add_argument(
+        "--use-api",
+        action="store_true",
+        help="Use API wrapper instead of direct JSON processing",
+    )
 
     args, _ = parser.parse_known_args()
 
@@ -76,23 +115,36 @@ def main():
     if args.file is not None:
         try:
             with open(args.file, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                tld = data["tld"]
-                pages = [Page(**p) for p in data["pages"]]
-                crawl = CrawlResult(tld=tld, pages=pages)
+                data = f.read()
+            crawl_result: CrawlResult = CrawlResult.model_validate_json(data)
+
+            # only extract if crawl_result is a valid json
+            if crawl_result:
                 logging.info("Starting extraction process...")
-            result = extract_from_crawlresult(crawl)
-            if result:
-                json_output = result.model_dump(mode="json")
-                logging.info(f"Extraction succeeded for CrawlResult with TLD {tld}")
+                result = extract_from_crawlresult(crawl_result)
+
+                extractor_result_json = result.model_dump(mode="json")
+                logging.info(
+                    f"Extraction succeeded for CrawlResult with TLD {crawl_result.tld}"
+                )
                 # override or create extracted_results.json file in extractor/extractor/ directory
                 target_file = os.path.join(
                     os.path.dirname(__file__), "extracted_results.json"
                 )
-                logging.info(f"Writing extracted results to {target_file}")
+                logging.info(f"Writing extracted results to {target_file}...")
                 # save in .json file
                 with open(target_file, "w", encoding="utf-8") as f:
-                    json.dump(json_output, f, indent=2, ensure_ascii=False)
+                    json.dump(extractor_result_json, f, indent=2, ensure_ascii=False)
+
+                if args.use_api:
+                    logging.info("Uploading extractor results to API...")
+                    reference_object: ReferenceObject = asyncio.run(
+                        post_extractor_result(result)
+                    )
+                    logging.info(
+                        f"Collected and posted reference to API: {reference_object}"
+                    )
+
                 logging.info(f"Extraction succeeded for {target_file}")
         except JSONDecodeError as e:
             logging.error(f"Error reading JSON: {e}")

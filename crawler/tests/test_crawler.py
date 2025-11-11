@@ -1,7 +1,9 @@
+from typing import List
 from unittest.mock import patch, MagicMock, Mock
 
 from crawler.crawler.crawl import crawl
 from crawler.crawler.visit_web import get_html, validate, find_links
+from shared.models.crawl_request import CrawlRequest
 from shared.models.crawl_results import CrawlResult
 from shared.models.page import Page
 
@@ -25,13 +27,14 @@ def mock_response(url, *args, **kwargs):
 def test_crawl_mocked_requests(mock_get):
     # Tests with a mocked requests. No internet connection
     mock_get.side_effect = mock_response
-    urls_list = {"urls": ["https://example.com/", "https://example2.com/"]}
-    test_data = json.dumps(urls_list)
-    result = crawl(test_data)
+    test_data: CrawlRequest = CrawlRequest(
+        urls=["https://example.com/", "https://example2.com/"]
+    )
+    result: List[CrawlResult] = crawl(test_data)
 
     assert isinstance(result, list)
     assert isinstance(result[0], CrawlResult)
-    assert len(result) == len(urls_list["urls"])
+    assert len(result) == len(test_data.urls)
 
     crawl_result = result[0]
     # Check the top-level domain
@@ -52,19 +55,7 @@ def test_crawl_mocked_requests(mock_get):
 
 def test_crawl_empty():
     # Tests the empty input
-    test_data = """{
-        "urls": []}"""
-
-    result = crawl(test_data)
-
-    assert isinstance(result, list)
-    assert len(result) == 0
-
-
-def test_crawl_invalid_json():
-    # Tests the empty input
-    test_data = """{
-        "invalid": []}"""
+    test_data: CrawlRequest = CrawlRequest(urls=[])
 
     result = crawl(test_data)
 
@@ -172,3 +163,25 @@ def test_find_links():
     assert "https://www.example.com/impressum" in urls
     assert "https://www.example.com/news" in urls
     assert "invalid" in urls
+
+
+def mock_crawler_output(urls):
+    """
+    Returns mocked crawler output as JSON list.
+    Each entry mimics a CrawlResult's serialized form.
+    """
+    return json.dumps([{"url": url, "html": f"<html>{url}</html>"} for url in urls])
+
+
+def mock_post_success(endpoint, data):
+    """
+    Returns a fake API reference ID.
+    """
+    return f"ref_for_{data['url']}"
+
+
+def mock_post_fail(endpoint, data):
+    """
+    Simulates a failed upload.
+    """
+    raise Exception(f"Upload failed for {data['url']}")

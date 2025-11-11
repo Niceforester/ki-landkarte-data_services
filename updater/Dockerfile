@@ -13,3 +13,5 @@ COPY . .
 ENTRYPOINT ["python", "-m", "updater.updater"]
 
 ENV RABBITMQ_HOST="rabbitmq"
+
+ENV BACKEND_URL="http://backend:8000"

@@ -1,5 +1,8 @@
 from unittest.mock import patch
 
+import json
+
+
 from extractor.extractor.data_extraction import extract_from_crawlresult
 from shared.models.crawl_results import CrawlResult
 from shared.models.page import Page
@@ -336,3 +339,40 @@ def test_does_contain_central_germany_zip():
 
     assert not invalid_zip
     assert not invalid_zip_longer
+
+
+def mock_crawlresult(tld="example.com"):
+    """
+    Creates a valid serialized CrawlResult object.
+    """
+    return json.dumps(
+        {
+            "tld": tld,
+            "pages": [
+                {
+                    "url": f"https://{tld}",
+                    "date": "2025-06-12T17:45:50",
+                    "content": "<html>Example</html>",
+                },
+                {
+                    "url": f"https://{tld}/about",
+                    "date": "2025-06-12T17:45:50",
+                    "content": "<html>About</html>",
+                },
+            ],
+        }
+    )
+
+
+def mock_post_success(endpoint, data):
+    """
+    Simulates a successful post returning a reference string.
+    """
+    return f"ref_for_{endpoint}"
+
+
+def mock_post_fail(endpoint, data):
+    """
+    Simulates a failed post.
+    """
+    raise Exception(f"POST failed for {endpoint}")

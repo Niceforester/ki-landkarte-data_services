@@ -23,13 +23,7 @@ docker compose down
 
 ### Einzelne Services
 
-```shell
-# Docker-Netzwerk erstellen
-$ docker network create ds
-
-# RabbitMQ starten
-$ docker run --rm -it -d -p 15672:15672 -p 5672:5672 --network=ds --name rabbitmq rabbitmq:3-management
-```
+Für die Nutzung der Services mit RabbitMQ und API müssen Backend und Data Services mit dem selbem Docker-Netzwerk verbunden sein. Für die einzelnen Services bedeutet dies, dass sie sich mit dem des Backends verbinden. Dafür ist es nötig das Backend ebenfalls als Container zu starten (siehe README im Backend).
 
 ### Hinweise zu einzelnen Services
 
@@ -49,6 +43,7 @@ Wenn die Data Services mittels RabbitMQ verwendet werden, ist das Dashboard unte
 > [!caution] Known Limitation
 > Messages in RabbitMQ sind Zeichen-begrenzt.
 > Bei zu großen Ausgaben könnte es dazu führen, dass nicht das vollständige Resultat abgebildet werden kann.
+> Daher ist die Benutzung der API und Übergabe von ReferenceObjects statt vollständigen Dateien bevorzugt.
 
 
 ## Entwicklung

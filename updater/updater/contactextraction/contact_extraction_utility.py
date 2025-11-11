@@ -286,9 +286,16 @@ def extract_company_name(
             )
             counts[name] = company_name_count
 
-    if counts:
+    filtered_counts = {
+        n: c
+        for n, c in counts.items()
+        if len(n) >= 3
+        and not re.fullmatch(r"(co|gmbh|ag|kg|mbh|und|the|company)", n.strip().lower())
+    }
+
+    if filtered_counts:
         # choose the most frequent company name match
-        com_name = max(counts, key=lambda n: (counts[n], len(n)))
+        com_name = max(filtered_counts, key=lambda n: (filtered_counts[n], len(n)))
         return com_name
     # fallback to domain name if no company name found
     if page_url:

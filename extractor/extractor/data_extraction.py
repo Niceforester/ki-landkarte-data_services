@@ -64,6 +64,11 @@ def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:
         logging.info(f"Processing page {page.url!r}...")
         # remove HTML with lxml
         text_content = extract_plaintext(page.content)
+        if text_content == "":
+            logging.warning(
+                f"Empty text for {page.url!r}, will not be part of ExtractorResult."
+            )
+            continue
         logging.info(f"Plain text for TLD: {tld!r} was extracted")
 
         # each subpage with own url, date and content is saved

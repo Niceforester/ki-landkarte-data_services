@@ -11,3 +11,5 @@ COPY . .
 ENTRYPOINT ["python", "-m", "crawler.crawler"]
 
 ENV RABBITMQ_HOST="rabbitmq"
+
+ENV BACKEND_URL="http://backend:8000"
