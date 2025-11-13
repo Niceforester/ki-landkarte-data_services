@@ -1,3 +1,4 @@
+import logging
 import re
 from typing import Dict, Optional
 from updater.updater.preprocessing import cut_text_snippet, normalize_url
@@ -57,35 +58,45 @@ class URLClassifier:
 
         Returns URLClassifier: Instance with an SVM model loaded or only regex if not found
         """
+        logging.info("Initializing URLClassifier...")
         try:
             self.svm: Optional[URLSSVMClassifier] = URLSSVMClassifier(model_path)
-        except Exception:
+            logging.info(f"Loaded SVM model successfully from {model_path}")
+        except Exception as e:
+            logging.warning(f"Could not load SVM model from {model_path}: {e}")
             self.svm = None
 
     @staticmethod
     def classify_url_rule_based(url: str) -> Optional[str]:
-        """
-        Use Regex to classify urls by searching for word matches.
-        Args: url str: the URL to classify.
+        """Classifies a URL based on predefined regex patterns.
 
-        Returns: str: one of the categories defined in CATEGORY_PATTERNS,
-        or None.
+        Args:
+          url: The URL to classify.
+
+        Returns:
+          A string representing the detected category (e.g., 'career', 'news', 'main'),
+          or None if no category matches.
         """
         for category, patterns in URLClassifier.CATEGORY_PATTERNS.items():
             for pattern in patterns:
                 # search regex with defined patterns, upper and lower case
                 if re.search(pattern, url, re.IGNORECASE):
+                    logging.info(
+                        f"Regex match: category={category}, pattern={pattern}, url={url}"
+                    )
                     return category
-
+        logging.info("No URL category matches")
         return None
 
     def classify_url_all_methods(self, page: Dict) -> Optional[str] | None:
-        """
-        Apply the different classification methods to a page.
-        1. regex
-        2. svm
+        """Classifies a page using rule-based and SVM-based methods.
+
+        This method applies:
+          1. Regex-based classification.
+          2. SVM-based classification (if available).
+
         Args:
-            page dict: Dict with page content and url.
+          page: A dictionary containing the page data, including the 'url' and optionally text content.
 
         Return str: predicted category label or None if no label is predicted.
         """
@@ -94,13 +105,17 @@ class URLClassifier:
             label = self.classify_url_rule_based(url)
             # check if a label is created for the page
             if label:
+                logging.info(f"URL: {url} classified using regex as '{label}'")
                 return label
             text = cut_text_snippet(page)
             # fallback to a pretrained model
+            logging.info("Falling back to the pretrained rule-based method")
             if self.svm is not None:
                 pred = self.svm.predict(text, url)
                 margin = self.svm.decision_margin(text, url)
                 # the defined margin for decision is 0.5
                 if margin >= 0.5:
+                    logging.info(f"Classified with SVM as '{pred}' margin={margin:.2f}")
                     return pred
+        logging.info("No URL was found to classify")
         return None

@@ -1,3 +1,4 @@
+import logging
 import os
 import re
 import pandas as pd
@@ -17,16 +18,22 @@ classes: List[str]
 
 
 class URLSSVMClassifier:
-    """
-    A svm classifier that uses features: url depth, special character, snippet of page content.
+    """A Support Vector Machine (SVM) classifier for URL categorization.
+
+    This classifier uses numerical URL features (e.g., depth, length, special characters)
+    and textual features (page content snippets) to predict a label.
     """
 
     def __init__(self, model_path=None):
+        """Initializes the classifier and optionally loads a saved model.
+
+        Args:
+            model_path: Optional path to a saved `.joblib` model file.
+
+        Returns:
+            None
         """
-        Initializes a new classifier.
-        Args: model_path (str | None): Path to a .joblib file
-            Returns: None
-        """
+        logging.info("Initializing new classifier")
         self.pipeline = None
         self.svm = None
         self.classes: List[str] = []
@@ -35,11 +42,13 @@ class URLSSVMClassifier:
 
     @staticmethod
     def extract_url_features(url: str):
-        """
-        Extract path depth, special characters and url length from url
-        Args: url (str): The URL string to analyze.
+        """Extracts numerical features from a URL.
 
-        Returns:  tuple: path_depth, special_chars, url_length
+        Args:
+          url: The URL string to analyze.
+
+        Returns:
+          A tuple of (path_depth, special_chars, url_length).
         """
         parsed_url = urlparse(url.lower())
         tokens = [t for t in re.split(r"[\/\-_.]", parsed_url.path.strip("/")) if t]
@@ -49,16 +58,24 @@ class URLSSVMClassifier:
         special_chars = len(re.findall(r"[^a-zA-Z0-9]", url))
         # url length max 150 chars
         url_length = min(len(url), 150)
+        logging.info(
+            f"Extracted features from parsed URL with length {url_length}: {parsed_url}"
+        )
         return path_depth, special_chars, url_length
 
     def train(self, df: pd.DataFrame):
-        """
-        Train the SVM using numeric URL features and text features.
-        Args: df Dataframe : columns ['url','content','label'].
+        """Trains the SVM model using URL and text features.
 
-        Returns: None
+        Args:
+          df: A DataFrame containing columns ['url', 'content', 'label'].
+
+        Returns:
+          None
+
+        Raises:
+          ValueError: If the model pipeline cannot be initialized.
         """
-        # initialise dataframe copy
+        logging.info("Starting training process with %d samples", len(df))
         df = df.copy()
         # get numeric features from URL
         url_features = []
@@ -72,7 +89,7 @@ class URLSSVMClassifier:
                     "url_length": url_length,
                 }
             )
-
+        logging.info("Extracted URL features: path_depth, special_chars, url_length")
         feats = pd.DataFrame(url_features)
         # add features columns
         df = pd.concat([df, feats], axis=1)
@@ -83,6 +100,7 @@ class URLSSVMClassifier:
             words = str(content).split()
             snippet_length = 100
             snippets.append(" ".join(words[:snippet_length]))
+        logging.info("Generated text snippets")
 
         df["snippet"] = snippets
 
@@ -101,6 +119,12 @@ class URLSSVMClassifier:
             # label distribution remains preserved during the split.
             stratify=y,
         )
+        logging.info(
+            "Split data into %d training and %d validation samples",
+            len(X_train),
+            len(X_val),
+        )
+
         # preprocessing via transformer  -> useful for heterogeneous or column data
         preprocessor = ColumnTransformer(
             [
@@ -140,6 +164,7 @@ class URLSSVMClassifier:
             ]
         )
         # cross-Validation
+        logging.info("Starting 5-fold cross-validation")
         cv_scores = cross_val_score(
             self.pipeline,
             X_train,
@@ -149,53 +174,67 @@ class URLSSVMClassifier:
             scoring="balanced_accuracy",
             n_jobs=-1,
         )
-        print(f"mean accuracy: {cv_scores.mean():.3f} ± {cv_scores.std():.3f}")
+        logging.info(
+            "Cross-validation mean balanced accuracy: %.3f ± %.3f",
+            cv_scores.mean(),
+            cv_scores.std(),
+        )
         # training
         if self.pipeline is None:
+            logging.error("Pipeline initialization failed - unable to train model")
             raise ValueError("pipeline failed")
         assert self.pipeline is not None
         self.pipeline.fit(X_train, y_train)
+        logging.info("Model training completed successfully")
         # Validation
         y_pred = self.pipeline.predict(X_val)
-        # implemented to deal with a imbalanced dataset
+        # implemented to deal with an imbalanced dataset
         bal_acc = balanced_accuracy_score(y_val, y_pred)
-        print(f"run value : {bal_acc:.3f}")
+        logging.info("Validation balanced accuracy: %.3f", bal_acc)
         assert self.pipeline is not None
         self.classes = self.pipeline.named_steps["classify"].classes_
 
     def save_model_deploy(self, model_path: str):
-        """
-        Save the trained pipeline in storage.
+        """Saves the trained model pipeline to disk.
 
-        Args: model_path str: path for the .joblib file
+        Args:
+          model_path: Destination path for the `.joblib` model file.
+
         Returns:
-            None
+          None
         """
+        logging.info("Starting to save model")
         # save model directly in a path
         os.makedirs(os.path.dirname(model_path), exist_ok=True)
         assert self.pipeline is not None
         joblib.dump({"pipeline": self.pipeline}, model_path)
-        print(f"unter {model_path}")
+        logging.info(f"Saving model at Path: '{model_path}'")
 
     def load_model(self, model_path: str):
-        """
-        Load a previously saved pipeline
+        """Loads a previously saved model pipeline from disk.
+
         Args:
-            model_path str: path to the .joblib file
+          model_path: Path to the `.joblib` model file.
 
         Returns:
-            None
+          None
         """
+        logging.info("Loading model from disk")
         data = joblib.load(model_path)
         self.pipeline = data["pipeline"]
         self.classes = self.pipeline.named_steps["classify"].classes_
 
     def predict(self, text: str, url: Optional[str] = None):
+        """Predicts the label for a given text and optional URL.
+
+        Args:
+          text: The content snippet or page text.
+          url: Optional page URL for feature extraction.
+
+        Returns:
+          The predicted label as a string.
         """
-        Predict label using pretrained pipeline
-        Args: text str: content
-        Returns: str: predicted label
-        """
+        logging.info(f"Starting to predict label for URL: {url}")
         if url:
             path_depth, special_chars, url_length = self.extract_url_features(url)
             df = pd.DataFrame(
@@ -216,14 +255,14 @@ class URLSSVMClassifier:
         return self.pipeline.predict(df)[0]
 
     def decision_margin(self, text: str, url: Optional[str] = None):
-        """
-        Return the distance of sampled data and the decision boundaries.
+        """Computes the SVM decision margin for a given text and URL.
+
         Args:
-            text str: page snippet for performance.
-            url str | None: page Url
+          text: Page snippet for prediction.
+          url: Optional page URL for feature extraction.
 
         Returns:
-            float: max score of decision function
+          The maximum absolute distance from the decision boundary.
         """
         # basic datapoint separation
         if url:

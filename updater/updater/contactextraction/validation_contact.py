@@ -4,14 +4,17 @@ GERMAN_NOBLITY_TITLES = {"von", "van", "de", "der", "den"}
 
 
 def validate_reasonable_person_name(parts):
-    """
-    Check if person name is valid.
-    Name must be at least two words long and first letter of each word must be uppercase.
+    """Validates whether a given list of name parts represents a reasonable person name.
+
+    A valid name must:
+      - Contain between 2 and 6 parts.
+      - Start with an uppercase letter in each part (excluding known nobility titles such as "von" or "de").
+
     Args:
-        parts: list of strings
+        parts (list[str]): The list of name components (e.g., ["Max", "von", "Mustermann"]).
 
-    Returns: True if name is valid, False otherwise.
-
+    Returns:
+        bool: True if the name appears valid, False otherwise.
     """
     # at least two words long
     if not 2 <= len(parts) <= 6:
@@ -27,27 +30,33 @@ def validate_reasonable_person_name(parts):
 
 
 def check_reasonable_city_name(city):
-    """
-    Test city name for validity. At least two letters and no digits.
+    """Checks whether a city name appears reasonable.
+
+    A valid city name must:
+      - Contain at least two characters.
+      - Not include any digits.
+
     Args:
-        city: name of city
+        city (str): The city name to validate.
 
-    Returns: True if city name is valid, False otherwise.
-
+    Returns:
+        bool: True if the city name appears valid, False otherwise.
     """
-
     if len(city) >= 2 and not re.search(r"\d", city):
         return True
     return False
 
 
 def check_reasonable_company_name(parts):
-    """
-    Return true if a Company name is reasonable.
+    """Validates whether a given list of words forms a reasonable company name.
+
+    A valid company name must:
+      - Contain between 1 and 4 parts.
+
     Args:
-        parts: list of strings, company name parts
+        parts (list[str]): The list of company name parts (e.g., ["OpenAI", "Research"]).
 
-    Returns: True if company name is reasonable, False otherwise.
-
+    Returns:
+        bool: True if the company name appears valid, False otherwise.
     """
     return 1 <= len(parts) <= 4

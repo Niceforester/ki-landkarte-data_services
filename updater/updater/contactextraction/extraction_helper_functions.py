@@ -1,3 +1,4 @@
+import logging
 import re
 
 # legal company forms
@@ -85,30 +86,43 @@ COMMON_ENCODING_BUGS = {
 
 def get_german_legal_form():
     """
-    Returns list of legal company forms.
-    Returns: GERMAN_LEGAL:FORMS list
+    Retrieve the list of recognized German legal company forms.
+
+    Returns:
+        list[str]: A list of regex patterns for German company legal forms.
     """
+    logging.info("Getting german company legal forms")
     return GERMAN_LEGAL_FORMS
 
 
 def dot_to_space(content_clean: str):
     """
-    Return text with replaced dots with spaces.
-        Returns: text with replaced dots with spaces.
+    Replace dots or slashes between alphanumeric characters with spaces.
+
+    Args:
+        content_clean (str): Input text to process.
+
+    Returns:
+        str: Text with dots or slashes replaced by spaces.
     """
     return re.sub(r"(?<=\w)[\./](?=\w)", " ", content_clean)
 
 
 def clean_format_page_content(content: str) -> str:
     """
-    Clean the content of the page and preformats and cleans it for standardization
+    Clean and standardize page content for further text extraction.
+
+    - Replaces specific tokens (e.g. "Telefon:") with versions that include spaces.
+    - Removes excess whitespace.
+    - Fixes common encoding errors such as “Ã¶” → “ö”.
 
     Args:
-        content str: Der zu bereinigende Content
+        content (str): Raw page content.
 
     Returns:
-        cleaned str: content replaced with spaces and preformatted for standardization
+        str: Cleaned and standardized content string.
     """
+    logging.info("Starting page content cleaning")
     for old, preformatted in REPLACEMENTS_WITH_SPACES:
         content = content.replace(old, preformatted)
     # clean content
@@ -121,6 +135,7 @@ def clean_format_page_content(content: str) -> str:
     # fix common text encoding errors like Ã¶
     content_clean = fix_common_encoding_errors(content_clean)
 
+    logging.info("Returning cleaned page content")
     return content_clean
 
 
@@ -128,10 +143,12 @@ def add_missing_spaces(text: str) -> str:
     """
     Prevent logic failures by adding missing spaces between words.
     For all lowercase char followed by uppercase char space is added between them, example, HelloThere --> Hello There.
+
     Args:
         text: raw text string
 
-    Returns: the same text with added spaces between words.
+    Returns:
+        the same text with added spaces between words.
     """
     # lowercase char followed by uppercase char --> inject space HelloThere --> Hello There
     return re.sub(r"([a-zäöüß])([A-ZÄÖÜ])", r"\1 \2", text)
@@ -141,10 +158,12 @@ def has_pre_excluded_term(text: str) -> bool:
     """
     Check if a result contains any of the pre-excluded terms.
     These are known terms that are not relevant for extraction.
+
     Args:
         text: text to check for pre-excluded terms
 
-    Returns: True if text contains any of the pre-excluded terms, False otherwise.
+    Returns:
+        True if text contains any of the pre-excluded terms, False otherwise.
 
     """
     return any(term in text.lower() for term in PRE_EXCLUDED_TERMS)
@@ -153,9 +172,12 @@ def has_pre_excluded_term(text: str) -> bool:
 def clean_street_house_number(street: str):
     """
     Clean Legal forms and common nonsense from street name.
+
     Args:
         street: str: street name to clean
-    Returns: cleaned street name with legal forms removed.
+
+    Returns:
+        cleaned street name with legal forms removed.
     """
     for legal_form in GERMAN_LEGAL_FORMS:
         # match legal form in street name
@@ -173,11 +195,13 @@ def clean_street_house_number(street: str):
 def contact_search_window(match_ent, content_clean: str):
     """
     Search for contact identifier near to entity position.
+
     Args:
         match_ent: spacy doc entity found
         content_clean: page content
 
-    Returns: True if contact pattern in tail of entity is found, False otherwise.
+    Returns:
+        True if contact pattern in tail of entity is found, False otherwise.
     """
     start, end = match_ent.start_char, match_ent.end_char
     # +150 -150 search window
@@ -192,18 +216,19 @@ def contact_search_window(match_ent, content_clean: str):
 
 def fix_common_encoding_errors(text: str) -> str:
     """
-    Replace frequent mojibake sequences (mixed UTF-8 / Latin-1 byte
-    interpretations) that appear on German-language websites.
+    Correct frequent encoding errors (mojibake) in German-language text.
 
-    Parameters
-    text : str
-        Raw text that may contain random HTML encoding problems for characters for example “Ã¶” instead
-        of “ö”, or “StraÃ\x9fe” instead of “Straße”.
+    For example:
+        "StraÃ\x9fe" → "Straße"
+        "Ã¶" → "ö"
 
-    Returns
-    str : Cleaned text with the most common encoding problems fixed.
+    Args:
+        text (str): Input text potentially containing encoding errors.
+
+    Returns:
+        str: Text with encoding issues fixed.
     """
-
+    logging.info("Fixing encoding errors")
     for wrong_encoding, bug_removed in COMMON_ENCODING_BUGS.items():
         text = text.replace(wrong_encoding, bug_removed)
     return text

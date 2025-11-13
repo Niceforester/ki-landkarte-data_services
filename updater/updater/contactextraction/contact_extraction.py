@@ -14,10 +14,6 @@ from updater.updater.contactextraction.extraction_helper_functions import (
     add_missing_spaces,
 )
 
-# set up logging for failed extraction
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.INFO)
-
 
 class ContactExtractor:
     """
@@ -33,7 +29,7 @@ class ContactExtractor:
 
         Returns ContactModel : ContactModel with extracted contact details from content string.
         """
-
+        logging.info("Starting detail extraction from content")
         # clean content from spaces and format
         content = clean_format_page_content(content)
         content = add_missing_spaces(content)
@@ -76,6 +72,7 @@ class ContactExtractor:
         for match_url in content_keywords:
             if match_url in content:
                 content_score += 2
+        logging.info(f"Calculated Score for Page: {url} is {url_score}")
         return url_score + content_score
 
     @staticmethod
@@ -91,6 +88,7 @@ class ContactExtractor:
         Returns:
             Dict[str, Optional[str]]: A dictionary of extracted contact details for the company.
         """
+        logging.info("Starting extraction of contact details")
         best_page: Optional[Dict[str, Any]] = {}
 
         if isinstance(extractor_result, ExtractorResult):
@@ -128,8 +126,7 @@ class ContactExtractor:
                 best_score = score
                 best_page = page
 
-            if best_page:
-                best_content = best_page.get("content", "")
-                logger.info(f"chosen url for extraction: {best_page.get('url', '')}")
-
+        if best_page:
+            best_content = best_page.get("content", "")
+            logging.info(f"Chosen url for extraction: {best_page.get('url', '')}")
         return cli.extract_contact_details_from_content(best_content)

@@ -31,10 +31,16 @@ def extract_plaintext(raw_html: str) -> str:
     Returns:
       A cleaned plain-text string containing only visible content.
     """
+    logging.info("Extracting plain-text from HTML has started...")
     try:
         return extract_plaintext_lxml(raw_html)
     except (etree.ParserError, ValueError):
-        return extract_plaintext_beautifulsoup(raw_html)
+        logging.error(
+            "Failed to extract plain-text from HTML using `lxml`. Falling back to BeautifulSoup..."
+        )
+        plain_text_beautifulsoup = extract_plaintext_beautifulsoup(raw_html)
+        logging.info("Extraction of plain-text using BeautifulSoup was successful")
+        return plain_text_beautifulsoup
 
 
 def extract_plaintext_lxml(raw_html: str) -> str:
@@ -53,7 +59,13 @@ def extract_plaintext_lxml(raw_html: str) -> str:
       etree.ParserError: If HTML parsing fails.
       ValueError: If the provided HTML cannot be processed.
     """
-    root = html.fromstring(raw_html)
+    logging.info("Extracting plain-text from HTML using lxml has started...")
+    try:
+        root = html.fromstring(raw_html)
+    except (etree.ParserError, ValueError):
+        logging.error("Failed to parse HTML with lxml")
+        raise
+
     etree.strip_elements(root, MANUAL_TAGS_TO_IGNORE, with_tail=False)
 
     lines: List[str] = []
@@ -64,8 +76,9 @@ def extract_plaintext_lxml(raw_html: str) -> str:
                 lines.append(
                     stripped.decode() if isinstance(stripped, bytes) else stripped
                 )
-
-    return "\n".join(lines)
+    result = "\n".join(lines)
+    logging.info("Succesfully extracted %s lines of plain-text", len(lines))
+    return result
 
 
 def extract_plaintext_beautifulsoup(raw_html: str) -> str:
@@ -95,7 +108,9 @@ def extract_plaintext_beautifulsoup(raw_html: str) -> str:
             tag.insert_after(soup.new_string("\n"))
 
     lines = [ln.strip() for ln in soup.get_text("\n").splitlines() if ln.strip()]
-    return "\n".join(lines)
+    result = "\n".join(lines)
+    logging.info("Extraction of plain-text using BeautifulSoup was successful")
+    return result
 
 
 def find_imprint_in_crawlresult(crawl: CrawlResult) -> Page | None:
@@ -119,6 +134,7 @@ def find_imprint_in_crawlresult(crawl: CrawlResult) -> Page | None:
 
     # alternatively use BeautifulSoup to analyze the headings, titles
     for page in crawl.pages:
+        logging.info("Using BeautifulSoup to search for imprint")
         soup = BeautifulSoup(page.content, "html.parser")
         title = soup.title.string if soup.title and soup.title.string else ""
         headings = " ".join(h.get_text() for h in soup.find_all(["h1", "h2"]))
@@ -134,6 +150,7 @@ def find_imprint_in_crawlresult(crawl: CrawlResult) -> Page | None:
             impressum_text = impressum.get_text()
         content = f"{title} {headings} {impressum_text}".lower()
         if "impressum" or "imprint" in content:
+            logging.info("Page with impressum or imprint found with BeautifulSoup")
             return page
-
+    logging.warning("No impressum found for " + page.url)
     return None

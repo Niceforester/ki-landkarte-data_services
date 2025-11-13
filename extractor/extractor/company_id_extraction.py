@@ -36,7 +36,7 @@ def get_company_id_by_tax_no(tax_no: str) -> str | None:
     try:
         response = requests.post(url, json=payload, timeout=10)
         if response.status_code == status.HTTP_204_NO_CONTENT:
-            logging.info("No company stored in DB for tax no: {tax_no}")
+            logging.info(f"No company stored in DB for tax no: {tax_no}")
             return None
         response.raise_for_status()
         cid = response.json().get("cid")

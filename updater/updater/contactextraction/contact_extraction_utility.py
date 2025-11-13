@@ -1,3 +1,4 @@
+import logging
 import re
 from typing import Optional
 import phonenumbers
@@ -127,6 +128,7 @@ def extract_zip_code_and_city(content_clean: str, res: Contact) -> Contact:
     Returns:
       Updated ContactData with zip and city
     """
+    logging.info("Starting to extract zip code and city")
     for pattern in ZIP_CODE_PATTERNS:
         # match zip code and city in content
         matches = re.findall(pattern, content_clean)
@@ -140,6 +142,7 @@ def extract_zip_code_and_city(content_clean: str, res: Contact) -> Contact:
 
                 res.zip = zip_code
                 res.city = city
+                logging.info(f"Extracted zip code: {zip_code} and city: {city}")
                 break
         # city found in zip code stop search
         if res.city:
@@ -157,6 +160,7 @@ def extract_street_house_number(content_clean: str, res: Contact) -> Contact | N
     Returns:
         Contact: updated Contact with Street and 'No' or None
     """
+    logging.info("Starting to extract street and house number")
     # search for street name and house number using regex
     street_match = STREET_REGEX.search(content_clean)
     if not street_match:
@@ -172,9 +176,10 @@ def extract_street_house_number(content_clean: str, res: Contact) -> Contact | N
         # format Street Name Street for example Prager Straße
         res.street = add_missing_spaces(street)
         res.no = nr
-
+        logging.info(f"Extracted street and house number: {street} {nr}")
         return res
     # if nothing found try Spacy fallback
+    logging.warning("No street number found")
     return extract_street_housenumber_fallback(content_clean, res)
 
 
@@ -190,7 +195,10 @@ def extract_street_housenumber_fallback(
     Returns:
         Contact: updated with Street and 'No' or None
     """
+    logging.info("Starting fallback extraction for street and house number")
     doc = nlp(content_clean)
+    found = False
+
     for entity in doc.ents:
         # entity label location, facility/factory, state/country group, organization
         if entity.label_ in {"LOC", "FAC", "GPE", "ORG"}:
@@ -209,7 +217,14 @@ def extract_street_housenumber_fallback(
                         street_str = street_str.replace(nr_match.group(1), "").strip()
 
                     res.street = add_missing_spaces(res.street)
+                    found = True
                     break
+    if found:
+        logging.info("Extracted address via fallback: %s %s", res.street, res.no)
+    else:
+        logging.warning(
+            "No street name or house number could be extracted via fallback"
+        )
     return res
 
 
@@ -225,6 +240,7 @@ def extract_contact_person(content_clean: str, res: Contact) -> Contact:
         Contact: Updated result with Kontakt populated, if found.
     """
     # use spacy for person recognition, if no match found for Company is contact name
+    logging.info("Starting to extract contact person's name")
     doc = nlp(content_clean)
     for ent in doc.ents:
         # entity label PER is person, example: Max Mustermann
@@ -243,11 +259,16 @@ def extract_contact_person(content_clean: str, res: Contact) -> Contact:
                 continue
             res.contact_partner = name
             if res.contact_partner:
+                logging.info(f"Extracted contact person's name: {name}")
                 return res
     # use Company name as contact name if no match found for contact person name
+    logging.info("Falling back to use company name")
     company = extract_company_name(content_clean)
     if company:
         res.contact_partner = company
+        logging.info(
+            f"No name was extracted - company name will be used as contact: {company}"
+        )
     return res
 
 
@@ -263,6 +284,7 @@ def extract_company_name(
     Returns:
        str: company name if found, else None.
     """
+    logging.info("Starting to extract company name")
     # punctuation in company name becomes space
     content_clean = dot_to_space(content_clean)
     legal_re = LEGAL_FORM_PATTERN
@@ -296,12 +318,14 @@ def extract_company_name(
     if filtered_counts:
         # choose the most frequent company name match
         com_name = max(filtered_counts, key=lambda n: (filtered_counts[n], len(n)))
+        logging.info("Returning the most frequent company name: %s", com_name)
         return com_name
     # fallback to domain name if no company name found
     if page_url:
         fallback = extract_name_from_domain(page_url)
+        logging.info(f"Company extracted with fallback: {fallback}")
         return fallback
-
+    logging.warning("No company name could be extracted in general")
     return None
 
 
@@ -314,6 +338,7 @@ def extract_name_from_domain(page_url: str) -> Optional[str]:
 
     Returns: company name as string or None if no company name found.
     """
+    logging.info("Starting to extract company name from domain name")
     # fallback to domain name if no company name found
     if page_url:
         host = urlparse(page_url).hostname or ""
@@ -323,6 +348,7 @@ def extract_name_from_domain(page_url: str) -> Optional[str]:
             # check only most common domains
             if domain_part and domain_part not in DOMAINPARTS:
                 return domain_part.capitalize()
+    logging.warning("No company name could be extracted from domain")
     return None
 
 
@@ -336,6 +362,7 @@ def extract_phone_number(content_clean: str, res: Contact) -> Contact:
     Returns:
         Contact: Updated with number
     """
+    logging.info("Starting to extract phone number")
     for match in phonenumbers.PhoneNumberMatcher(content_clean, "DE"):
         number = match.number
         if phonenumbers.is_valid_number(number):
@@ -343,7 +370,11 @@ def extract_phone_number(content_clean: str, res: Contact) -> Contact:
                 number, PhoneNumberFormat.INTERNATIONAL
             )
             res.phone = formatted
-            break  # stop after first match
+            break
+    logging.info(
+        "Extracted phone number: %s",
+        res.phone if getattr(res, "phone", None) else "None",
+    )
     return res
 
 
@@ -357,6 +388,7 @@ def extract_email(content_clean: str, res: Contact) -> Contact:
     Returns:
         Contact: Updated with Email.
     """
+    logging.info("Starting to extract email")
     for pattern in EMAIL_PATTERNS:
         match = re.search(pattern, content_clean, re.IGNORECASE)
         if match:
@@ -365,4 +397,7 @@ def extract_email(content_clean: str, res: Contact) -> Contact:
             if m:
                 res.email = f"{m.group(1)}@{m.group(2)}"
                 break
+    logging.info(
+        "Extracted email: %s", res.email if getattr(res, "email", None) else "None"
+    )
     return res

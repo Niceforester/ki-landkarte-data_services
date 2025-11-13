@@ -7,6 +7,7 @@ from shared.models.extractor_result import ExtractorResult
 from shared.models.reference_object import ReferenceObject
 from shared.models.updater_result import UpdaterResult
 from shared.services.rabbitmq_ds import run_worker_loop
+from shared.services.data_service_logger import setup_logger
 from updater.updater.input import load_extractor_result
 from updater.updater.model import update
 
@@ -99,9 +100,9 @@ def main():
     )
     args, _ = parser.parse_known_args()
 
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
-    )
+    setup_logger()
+
+    logging.info("Updater service started")
 
     if args.file is not None:
         # Load extractor result for testing
@@ -134,7 +135,7 @@ def main():
                         f"Collected and posted reference to API: {reference_object}"
                     )
         except Exception as e:
-            print("Failed to load extractor result:", e)
+            logging.error(f"Failed to load extractor result: {e}")
     else:
         logging.info(
             f"RabbitMQ Updater loop started (mode={'API' if args.use_api else 'Direct'})"

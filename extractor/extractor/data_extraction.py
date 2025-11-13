@@ -43,18 +43,17 @@ def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:
     impressum_page_content = extract_plaintext(impressum_page.content)
     if not does_contain_central_germany_zip(impressum_page_content):
         logging.warning(
-            f"Company with TLD: {tld!r} does not provide a Central Germany zip code"
+            f"Company with TLD: {tld!r} does not contain Central Germany zip code"
         )
         return None
 
     tax_no = extract_tax_no(impressum_page_content)
     if tax_no is None:
-        logging.warning(f"Company with TLD: {tld!r} does not provide any tax number")
+        logging.warning(f"Company with TLD: {tld!r} does not contain any tax number")
         return None
 
     cid = get_company_id_by_tax_no(tax_no)
     if cid is None:
-        logging.info(f"Company with tax no {tax_no!r} does not have a company ID")
         cid = generate_cid()
         logging.info(f"A new company ID {cid!r} for tax no: {tax_no!r} was created")
 
@@ -69,17 +68,17 @@ def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:
                 f"Empty text for {page.url!r}, will not be part of ExtractorResult."
             )
             continue
-        logging.info(f"Plain text for TLD: {tld!r} was extracted")
 
         # each subpage with own url, date and content is saved
         extracted_pages.append(
             # list of subpages in CrawlResult is getting expanded
             ExtractedPage(url=page.url, date=page.date, content=text_content)
         )
-        logging.info(f"{len(extracted_pages)} extracted subpages were found and saved")
-        logging.info(
-            f"CrawlResult with Company ID: {cid!r} is returned from data extraction"
-        )
+    logging.info(f"Plain text for TLD: {tld!r} was extracted")
+    logging.info(f"{len(extracted_pages)} extracted subpages were found and saved")
+    logging.info(
+        f"CrawlResult with Company ID: {cid!r} is returned from data extraction"
+    )
     return ExtractorResult(
         cid=cid,
         tax_no=tax_no,

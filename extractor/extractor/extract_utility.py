@@ -81,7 +81,7 @@ def does_contain_central_germany_zip(text: str) -> bool:
         r"\d{5}\s+[A-ZÄÖÜ]",
         text,
     )
-    logging.info(f"Found {len(matches)} potential ZIP codes")
+    logging.info(f"Potential ZIP codes: {matches}")
     result = any(
         # match first half with set of known part of the zip code
         plz[:2] in CENTRAL_GERMANY_ZIP_CODE_PATTERN

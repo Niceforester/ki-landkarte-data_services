@@ -49,7 +49,7 @@ def get_html(url) -> Page | None:
         logging.error(f"Unexpected request exception for {url}: {e}")
     except Exception as e:
         logging.error(f"Unexpected general error for {url}: {e}")
-    logging.warning("Nothing was returned")
+    logging.warning("Nothing was returned for " + url)
     return None
 
 
@@ -95,14 +95,20 @@ def find_links(page: Page) -> list[str]:
             path = link.get("href")
             if isinstance(path, str):
                 if path and path.startswith("/"):
-                    logging.info(f"valide link path: {path!r} was added from {url}")
+                    logging.info(f"Valid link path: {path!r} was added from " + url)
                     path = urljoin(url, path)
                 else:
-                    logging.warning("Found <a> tag with empty href.")
+                    logging.warning(
+                        f"Link {path} is not valid: Found <a> tag with empty href"
+                    )
                 urls.add(path)
             else:
-                logging.warning(f"Found <a> tag with non-string href: {path!r}")
+                logging.warning(
+                    f"Link {path} is not valid: Found <a> tag with non-string href"
+                )
         else:
-            logging.warning("Encountered non-Tag element during link parsing")
+            logging.warning(
+                f"Link {path} is not valid: Encountered non-Tag element during link parsing"
+            )
 
     return list(urls)

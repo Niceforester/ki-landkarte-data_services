@@ -33,6 +33,7 @@ async def get_rabbitmq_connection(retry_delay: int = 5) -> AbstractRobustConnect
 
     :return: A robust aio_pika connection instance.
     """
+    logging.info("Connecting to RabbitMQ...")
     return await connect_robust(RABBITMQ_URL)
 
 
@@ -47,10 +48,10 @@ async def get_channel() -> AbstractRobustChannel:
     channel = await connection.channel()
 
     def _on_close(_conn, exc):
-        logger.warning("RabbitMQ connection lost: %s", exc)
+        logging.warning("RabbitMQ connection lost: %s", exc)
 
     def _on_reconnect(_conn, *_):
-        logger.info("Reconnected to RabbitMQ")
+        logging.info("Reconnected to RabbitMQ")
 
     connection.close_callbacks.add(_on_close, weak=False)
     connection.reconnect_callbacks.add(_on_reconnect, weak=False)
@@ -77,8 +78,8 @@ async def run_worker_loop(
 
     try:
         channel = await get_channel()
-        logger.info("Connected to RMQ")
-        logger.info(f"Started listening on {input_queue}")
+        logging.info("Connected to RMQ")
+        logging.info(f"Started listening on queue: {input_queue}")
 
         queue = await channel.declare_queue(input_queue, durable=True)
         async with queue.iterator() as queue_iter:
@@ -86,28 +87,30 @@ async def run_worker_loop(
                 async with message.process():
                     try:
                         decoded = message.body.decode()
-                        logger.info(f"Received from {input_queue}: {decoded}")
+                        logging.info(f"Received message from {input_queue}: {decoded}")
 
                         result = await process_fn(decoded)
                         await publish_message(channel, output_queue, result)
-                        logger.info("Message published. Ready for next Message.")
+                        logging.info(
+                            f"Processed and published message to {output_queue}."
+                        )
                     except Exception as e:
-                        logger.info(f"[ERROR] Failed to process task: {e}")
-                        logger.info("No message published. Ready for next Message.")
+                        logging.error(f"Failed to process task with error: {e}")
+                        logging.info("Skipping message and ready for next one")
 
                 iteration += 1
                 if max_iterations is not None and iteration >= max_iterations:
-                    logger.info("Reached max iterations, stopping consumer.")
+                    logging.warning("Reached max iterations: stopping consumer...")
                     return None
     except (ConnectionRefusedError, AMQPConnectionError, ChannelClosed) as e:
-        logger.info(f"[ERROR] Connection error: {e}")
+        logging.error(f"Connection error: {e}")
         await asyncio.sleep(2)
     except Exception as e:
-        logger.info(f"[ERROR] Unexpected error: {e}")
+        logging.error(f"Unexpected error: {e}")
         await asyncio.sleep(2)
         return None
     except asyncio.CancelledError:
-        logger.info("Cancelled")
+        logging.error("Cancelled")
         return None
 
 
@@ -127,3 +130,4 @@ async def publish_message(
         aio_pika.Message(body=message.encode()),
         routing_key=queue_name,
     )
+    logging.info(f"Published message to {queue_name}: {message}")

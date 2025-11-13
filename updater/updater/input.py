@@ -1,4 +1,5 @@
 import json
+import logging
 
 from shared.models.extractor_result import ExtractorResult
 
@@ -13,13 +14,15 @@ def load_extractor_result(file_path: str) -> ExtractorResult:
     Returns:
         ExtractorResult as a Python dictionary, or None if an error occurs.
     """
+    logging.info(f"Loading extractor result from {file_path}")
     try:
         with open(file_path, "r") as f:
             input_string = f.read()
+            logging.info("The parsed ExtractorResult will be returned")
         return ExtractorResult.model_validate_json(input_string)
     except FileNotFoundError:
-        print(f"Error: File '{file_path}' not found.")
+        logging.error(f"Error: File '{file_path}' not found.")
         raise FileNotFoundError
     except json.JSONDecodeError as e:
-        print(f"Error reading JSON: {e}")
+        logging.error(f"Error reading JSON: {e}")
         raise e

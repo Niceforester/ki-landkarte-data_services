@@ -94,6 +94,8 @@ def main():
 
     setup_logger()
 
+    logging.info("Crawler service started")
+
     if args.file is not None:
         try:
             # Input-file is opened as a file

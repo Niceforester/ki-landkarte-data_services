@@ -33,8 +33,18 @@ def create_updater_result(
     extractor_result dict: ExtractorResult for website
     llm: LLMInterface for query building and model interaction.
 
-    Returns dict: UpdaterResult with extracted and mocked data.
+    Returns:
+        UpdaterResult: A populated `UpdaterResult` model containing validated
+        and enriched company data.
+
+    Raises:
+        ValueError: If the provided `extractor_result` is missing required fields.
     """
+
+    logging.info(
+        f"Creating updater result for CID: {getattr(extractor_result, 'cid', 'unknown')}"
+    )
+
     # fallback for ExtractorResult saved as dict
     if isinstance(extractor_result, dict):
         # convert to ExtractorResult-Model
@@ -79,6 +89,7 @@ def create_updater_result(
     # classify url
     classifier = URLClassifier()
     category_map: dict = {}
+    logging.info("Classifying pages with rule-based and SVM-based methods")
     for p in extractor_result.pages:
         # categorize each page
         label = classifier.classify_url_all_methods(p.model_dump())
@@ -91,6 +102,8 @@ def create_updater_result(
     contact = ContactExtractor.extract_contact_from_extractorresult(
         ContactExtractor, extractor_result
     )
+
+    logging.info("Content information was extracted")
 
     # return populated UpdaterResult
     return UpdaterResult(
@@ -133,16 +146,23 @@ def create_updater_result(
 def validate_extractor_result(
     extractor_result: ExtractorResult,
 ) -> tuple[bool, list[str]]:
-    """
-    Validate the structure and content of an ExtractorResult dictionary.
+    """Validates the structure and required fields of an `ExtractorResult`.
+
+    This function checks whether:
+      - The company ID (`cid`) is present.
+      - The tax number follows the format `DE` + 9 digits.
+      - The `pages` field is not empty and each page contains content.
 
     Args:
-        extractor_result (dict): ExtractorResult to validate.
+        extractor_result: The `ExtractorResult` instance to validate.
 
     Returns:
-        tuple: (is_valid, errors)
-            - is_valid (bool): True if valid, False otherwise.
-            - errors: List of error messages if invalid, None if valid.
+        tuple[bool, list[str]]: A tuple containing:
+            - `True` and an empty list if validation succeeds.
+            - `False` and a list of error messages if validation fails.
+
+    Raises:
+        AttributeError: If required attributes are missing in the `extractor_result`.
     """
     errors = []
 
@@ -167,6 +187,7 @@ def validate_extractor_result(
                 errors.append(f"error: 'content' on page {i + 1} is empty.")
 
     if errors:
+        logging.error(f"ExtractorResult validation failed: {errors}")
         return False, errors
     return True, []
 

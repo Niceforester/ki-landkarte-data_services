@@ -1,4 +1,5 @@
 from updater.updater.url_classification_methods import URLClassifier
+import logging
 
 # instance of used url classifier
 url_classifier = URLClassifier()
@@ -16,6 +17,7 @@ def classify_pages_by_url(pages: list[dict]):
     urls = []
     for p in pages:
         urls.append(p["url"])
+    logging.info(f"{len(urls)} pages were found to classify")
     # get decision from classification method
     results = [url_classifier.classify_url_all_methods(p) for p in pages]
 
@@ -28,4 +30,5 @@ def classify_pages_by_url(pages: list[dict]):
     for i, url_category in enumerate(results):
         if url_category in category_map:
             category_map[url_category] = urls[i]
+    logging.info(f"Final category map for {len(category_map)} pages was determined")
     return category_map

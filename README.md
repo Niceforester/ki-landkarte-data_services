@@ -89,3 +89,7 @@ Die `.env`-Datei muss einen API-Key zu Gemini 2.5 Flash beinhalten. Dieser träg
 ```env
 GEMINI_API_KEY=ABC12345
 ```
+
+### Hinweise zum Logging
+Ein Logging ist vorhanden und erfolgt über die Bibliothek `logging`.
+Es werden `Info`-, `Warning`- und `Error`-Messages in das Terminal des Dockercontainers geschrieben.

@@ -14,7 +14,7 @@ from google.genai import types  # type: ignore[import-untyped]
 # use dotenv to find .env file
 load_dotenv()
 # initialize logger
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(message)s")
 
 
 class GeminiLlmInstance(LLMInterface):
@@ -140,7 +140,7 @@ if __name__ == "__main__":
         )
 
         result = gemini.query("Why should humans surrender to machines")
-        print(f"Response: {result}")
+        logging.info(f"Response: {result}")
 
     except Exception as e:
-        print(f"failure to execute prompt: {e}")
+        logging.error(f"failure to execute prompt: {e}")
