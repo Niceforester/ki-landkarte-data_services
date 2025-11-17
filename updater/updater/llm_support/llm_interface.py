@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Dict, Any, List
+from typing import Any, Dict, List
 
 from updater.updater.llm_support.prompt_builder import PromptFactory
 
@@ -13,10 +13,17 @@ class LLMInterface(ABC):
     """
 
     def __init__(self) -> None:
+        """Generic interface for LLMs used to update the CompanyModel.
+
+        Concrete implementations (e.g., Gemini, Mistral) must subclass this interface.
+
+        Args:
+            _usage_log (List[Dict[str, Any]]): Internal log of model usage events.
+        """
         self._usage_log: List[Dict[str, Any]] = []
 
     @abstractmethod
-    def query(self, prompt: str, temperature: float = 0.2) -> str:
+    def query(self, prompt: str, temperature: float = 0.2) -> str | None:
         """
         send prompt to LLM and return response
         Args: prompt: task input for LLM
@@ -39,7 +46,7 @@ class LLMInterface(ABC):
         }
         self._usage_log.append(entry)
 
-    def build_query(self, task: PromptFactory.Task, **prompt_args) -> str:
+    def build_query(self, task: PromptFactory.Task, **prompt_args: Any) -> str | None:
         """
         Build the prompt via prompt-factory and prompt LLM with task
 

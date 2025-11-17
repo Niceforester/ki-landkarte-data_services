@@ -1,20 +1,19 @@
+import argparse
 import asyncio
+import json
+import logging
+import os
+from json import JSONDecodeError
 from typing import List
 
 from shared.models.crawl_request import CrawlRequest
 from shared.models.crawl_results import CrawlResult
 from shared.models.reference_object import ReferenceObject
+from shared.services.api_connection import post_crawl_result
 from shared.services.data_service_logger import setup_logger
 from shared.services.rabbitmq_ds import run_worker_loop
-import argparse
-import os
-import json
-from json import JSONDecodeError
-import logging
-from shared.services.api_connection import post_crawl_result
 
 from crawler.crawler.crawl import crawl
-
 
 CRAWLER_INPUT = "CRAWLER_INPUT_QUEUE"
 CRAWLER_OUTPUT = "CRAWLER_OUTPUT_QUEUE"
@@ -61,7 +60,7 @@ async def crawler_worker_function(input_str: str) -> str:
         raise Exception(f"Crawling failed: {e}")
 
 
-def main():
+def main() -> None:
     """Main entry point for the crawler service.
 
     Parses optional command-line arguments and either:

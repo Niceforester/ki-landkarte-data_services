@@ -1,25 +1,30 @@
 from __future__ import annotations
+
 import json
+import logging
 import os
 from abc import ABC, abstractmethod
 from enum import Enum
 from typing import Any, Dict, Mapping, MutableMapping, Type
-import logging
+
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from shared.models.prompt import Prompt
 
 
 class PromptBuilder(ABC):
-    """
-    Load a jinja template and fill it with context.
-    """
+    def __init__(self, env: Environment) -> None:
+        """Loads a Jinja template and fills it with context variables.
 
-    def __init__(self, env: Environment):
+        Args:
+            env (Environment): A Jinja2 environment used to load and render templates.
+        """
         self._env: Environment = env
         self._context: MutableMapping[str, Any] = {}
 
     # standard prompt engineering techniques
-    def add_example(self, *, input_example: str, output_example: Mapping[str, Any]):
+    def add_example(
+        self, *, input_example: str, output_example: Mapping[str, Any]
+    ) -> PromptBuilder:
         """
         Add a few-shot example.
 
@@ -34,7 +39,7 @@ class PromptBuilder(ABC):
         }
         return self
 
-    def add_payload(self, payload: str):
+    def add_payload(self, payload: str) -> PromptBuilder:
         """
         Set the concrete payload to process.
 
@@ -45,7 +50,7 @@ class PromptBuilder(ABC):
         self._context["payload"] = payload
         return self
 
-    def add_schema(self, schema: Mapping[str, str]):
+    def add_schema(self, schema: Mapping[str, str]) -> PromptBuilder:
         """
         Define the target JSON schema.
 
@@ -86,7 +91,7 @@ class PromptBuilder(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def required_context(self):
+    def required_context(self) -> tuple[str, ...]:
         """
         Returns: the tuple of required context keys.
         Raises NotImplementedError error if not implemented in a child class
@@ -171,7 +176,7 @@ class DescriptionPromptBuilder(PromptBuilder):
         Return the required context keys for content description Example Schema and Payload
         Returns: Schema and Payload as tuple
         """
-        return ("schema", "payload", "example")
+        return "schema", "payload", "example"
 
 
 class DescriptionShortPromptBuilder(PromptBuilder):
@@ -245,7 +250,7 @@ class PromptFactory:
             )
         return builder_task(self._env)
 
-    def create_prompt(self, task: Task, **context: Any):
+    def create_prompt(self, task: Task, **context: Any) -> Prompt:
         """
         Build the prompt in a single function call.
 

@@ -1,17 +1,18 @@
 import logging
 import os
 import re
-import pandas as pd
+from typing import List, Optional
 from urllib.parse import urlparse
-from sklearn.pipeline import Pipeline  # type: ignore
-from sklearn.compose import ColumnTransformer  # type: ignore
-from sklearn.preprocessing import StandardScaler  # type: ignore
-from sklearn.feature_extraction.text import TfidfVectorizer  # type: ignore
-from sklearn.svm import LinearSVC  # type: ignore
-from sklearn.model_selection import train_test_split, cross_val_score  # type: ignore
-from sklearn.metrics import balanced_accuracy_score  # type: ignore
+
 import joblib  # type: ignore
-from typing import Optional, List
+import pandas as pd
+from sklearn.compose import ColumnTransformer  # type: ignore
+from sklearn.feature_extraction.text import TfidfVectorizer  # type: ignore
+from sklearn.metrics import balanced_accuracy_score  # type: ignore
+from sklearn.model_selection import cross_val_score, train_test_split  # type: ignore
+from sklearn.pipeline import Pipeline  # type: ignore
+from sklearn.preprocessing import StandardScaler  # type: ignore
+from sklearn.svm import LinearSVC  # type: ignore
 
 pipeline: Optional[Pipeline]
 classes: List[str]
@@ -24,7 +25,7 @@ class URLSSVMClassifier:
     and textual features (page content snippets) to predict a label.
     """
 
-    def __init__(self, model_path=None):
+    def __init__(self, model_path: str | None = None) -> None:
         """Initializes the classifier and optionally loads a saved model.
 
         Args:
@@ -41,7 +42,7 @@ class URLSSVMClassifier:
             self.load_model(model_path)
 
     @staticmethod
-    def extract_url_features(url: str):
+    def extract_url_features(url: str) -> tuple[int, int, int]:
         """Extracts numerical features from a URL.
 
         Args:
@@ -63,7 +64,7 @@ class URLSSVMClassifier:
         )
         return path_depth, special_chars, url_length
 
-    def train(self, df: pd.DataFrame):
+    def train(self, df: pd.DataFrame) -> None:
         """Trains the SVM model using URL and text features.
 
         Args:
@@ -194,7 +195,7 @@ class URLSSVMClassifier:
         assert self.pipeline is not None
         self.classes = self.pipeline.named_steps["classify"].classes_
 
-    def save_model_deploy(self, model_path: str):
+    def save_model_deploy(self, model_path: str) -> None:
         """Saves the trained model pipeline to disk.
 
         Args:
@@ -210,7 +211,7 @@ class URLSSVMClassifier:
         joblib.dump({"pipeline": self.pipeline}, model_path)
         logging.info(f"Saving model at Path: '{model_path}'")
 
-    def load_model(self, model_path: str):
+    def load_model(self, model_path: str) -> None:
         """Loads a previously saved model pipeline from disk.
 
         Args:
@@ -222,9 +223,10 @@ class URLSSVMClassifier:
         logging.info("Loading model from disk")
         data = joblib.load(model_path)
         self.pipeline = data["pipeline"]
+        assert self.pipeline is not None
         self.classes = self.pipeline.named_steps["classify"].classes_
 
-    def predict(self, text: str, url: Optional[str] = None):
+    def predict(self, text: str, url: Optional[str] = None) -> str:
         """Predicts the label for a given text and optional URL.
 
         Args:
@@ -254,7 +256,7 @@ class URLSSVMClassifier:
         assert self.pipeline is not None
         return self.pipeline.predict(df)[0]
 
-    def decision_margin(self, text: str, url: Optional[str] = None):
+    def decision_margin(self, text: str, url: Optional[str] = None) -> float:
         """Computes the SVM decision margin for a given text and URL.
 
         Args:

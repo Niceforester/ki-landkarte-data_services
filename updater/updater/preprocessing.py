@@ -16,7 +16,7 @@ def normalize_url(url: str) -> str:
     return url.lower()
 
 
-def cut_text_snippet(page: Dict, max_words: int = 100):
+def cut_text_snippet(page: Dict, max_words: int = 100) -> str:
     """Extract a short text snippet from a given web page dictionary.
 
     The function retrieves the page URL and the first `max_words` words of its

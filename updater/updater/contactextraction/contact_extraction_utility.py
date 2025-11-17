@@ -1,24 +1,26 @@
 import logging
 import re
 from typing import Optional
+from urllib.parse import urlparse
+
 import phonenumbers
 import spacy
 from phonenumbers import PhoneNumberFormat
+from shared.models.contact import Contact
+
 from updater.updater.contactextraction.extraction_helper_functions import (
     add_missing_spaces,
-    has_pre_excluded_term,
     clean_street_house_number,
-    get_german_legal_form,
     contact_search_window,
     dot_to_space,
+    get_german_legal_form,
+    has_pre_excluded_term,
 )
 from updater.updater.contactextraction.validation_contact import (
-    validate_reasonable_person_name,
     check_reasonable_city_name,
     check_reasonable_company_name,
+    validate_reasonable_person_name,
 )
-from urllib.parse import urlparse
-from shared.models.contact import Contact
 
 # load spacy news model for named entity recognition
 try:
@@ -276,7 +278,7 @@ def extract_company_name(
     content_clean: str, page_url: Optional[str] = None
 ) -> str | None:
     """
-    Extract the company’s contact name from the text using regex patterns.
+    Extract the company's contact name from the text using regex patterns.
 
     Args:
         page_url: url to look up the company name by domain name.
@@ -308,10 +310,11 @@ def extract_company_name(
             )
             counts[name] = company_name_count
 
+    min_char_count: int = 3
     filtered_counts = {
         n: c
         for n, c in counts.items()
-        if len(n) >= 3
+        if len(n) >= min_char_count
         and not re.fullmatch(r"(co|gmbh|ag|kg|mbh|und|the|company)", n.strip().lower())
     }
 
@@ -344,9 +347,9 @@ def extract_name_from_domain(page_url: str) -> Optional[str]:
         host = urlparse(page_url).hostname or ""
         # www.Germanit.com → ["www","Germanit","com"]
         for domain_part in host.split("."):
-            domain_part = domain_part.strip()
-            # check only most common domains
-            if domain_part and domain_part not in DOMAINPARTS:
+            modified_domain_part = domain_part.strip()
+            # check ony most common domains
+            if modified_domain_part and domain_part not in DOMAINPARTS:
                 return domain_part.capitalize()
     logging.warning("No company name could be extracted from domain")
     return None

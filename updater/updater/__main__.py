@@ -1,23 +1,21 @@
 import argparse
 import asyncio
 import json
+import logging
 import os
 
 from shared.models.extractor_result import ExtractorResult
 from shared.models.reference_object import ReferenceObject
 from shared.models.updater_result import UpdaterResult
-from shared.services.rabbitmq_ds import run_worker_loop
-from shared.services.data_service_logger import setup_logger
-from updater.updater.input import load_extractor_result
-from updater.updater.model import update
-
-import logging
-
 from shared.services.api_connection import (
     get_extractor_result,
     post_updater_result,
 )
+from shared.services.data_service_logger import setup_logger
+from shared.services.rabbitmq_ds import run_worker_loop
 
+from updater.updater.input import load_extractor_result
+from updater.updater.model import update
 
 UPDATER_INPUT = "UPDATER_INPUT_QUEUE"
 UPDATER_OUTPUT = "UPDATER_OUTPUT_QUEUE"
@@ -68,7 +66,7 @@ async def updater_worker_function(input_str: str) -> str:
         raise Exception(f"Updater worker failed: {e}")
 
 
-def main():
+def main() -> None:
     """Main entry point for the Updater service.
 
     Parses optional command-line arguments and either:

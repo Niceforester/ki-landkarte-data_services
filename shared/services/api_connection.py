@@ -1,8 +1,8 @@
-import os
 import logging
+import os
 
 import requests
-from requests.exceptions import Timeout, ConnectionError
+from requests.exceptions import ConnectionError, Timeout
 
 from shared.models.crawl_results import CrawlResult
 from shared.models.extractor_result import ExtractorResult

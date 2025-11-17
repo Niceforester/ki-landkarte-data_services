@@ -1,11 +1,12 @@
-from updater.updater.url_classification_methods import URLClassifier
 import logging
+
+from updater.updater.url_classification_methods import URLClassifier
 
 # instance of used url classifier
 url_classifier = URLClassifier()
 
 
-def classify_pages_by_url(pages: list[dict]):
+def classify_pages_by_url(pages: list[dict]) -> dict[str, str]:
     """
     Classify the given pages from the ExtractorResult into the categories of the UpdaterResult.
     Args:
@@ -28,7 +29,7 @@ def classify_pages_by_url(pages: list[dict]):
     }
     # match categories to a category map
     for i, url_category in enumerate(results):
-        if url_category in category_map:
+        if isinstance(url_category, str) and url_category in category_map:
             category_map[url_category] = urls[i]
     logging.info(f"Final category map for {len(category_map)} pages was determined")
     return category_map

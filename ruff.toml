@@ -1,0 +1,18 @@
+[lint]
+select = [
+    "D102", "D103", "D105", "D107",
+    "FAST003",
+    "I",
+    "F401", "F402", "F403",
+    "ANN",
+    "RUF",
+    "PL",
+]
+
+ignore = [
+    "RUF012",
+    "ANN401",
+]
+
+[lint.per-file-ignores]
+"**/{tests}/*" = ["PLR2004"]

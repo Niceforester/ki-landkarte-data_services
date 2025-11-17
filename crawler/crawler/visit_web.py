@@ -1,15 +1,15 @@
+import logging
+from datetime import datetime
 from urllib.parse import urljoin
 
 import requests
-from bs4 import BeautifulSoup, Tag
-from requests.exceptions import Timeout, ConnectionError, HTTPError, RequestException
-import logging
-from shared.models.page import Page
-from datetime import datetime
 import validators
+from bs4 import BeautifulSoup, Tag
+from requests.exceptions import ConnectionError, HTTPError, RequestException, Timeout
+from shared.models.page import Page
 
 
-def get_html(url) -> Page | None:
+def get_html(url: str) -> Page | None:
     """Fetches the HTML content from a given URL using the `requests` library.
 
     Args:

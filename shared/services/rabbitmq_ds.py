@@ -1,16 +1,17 @@
 import asyncio
+import logging
 import os
+import sys
+from typing import Any, Awaitable, Callable, cast
 
 import aio_pika
 from aio_pika import connect_robust
-from aio_pika.abc import AbstractRobustConnection, AbstractRobustChannel
-from typing import Callable, Awaitable, cast
-from tenacity import retry, wait_fixed, stop_never
-
-
-from aiormq import ChannelClosed, AMQPConnectionError
-import logging
-import sys
+from aio_pika.abc import (
+    AbstractRobustChannel,
+    AbstractRobustConnection,
+)
+from aiormq import AMQPConnectionError, ChannelClosed
+from tenacity import retry, stop_never, wait_fixed
 
 logging.basicConfig(
     level=logging.INFO,
@@ -47,10 +48,13 @@ async def get_channel() -> AbstractRobustChannel:
     connection = await get_rabbitmq_connection()
     channel = await connection.channel()
 
-    def _on_close(_conn, exc):
+    def _on_close(
+        _conn: Any,
+        exc: BaseException | None,
+    ) -> None:
         logging.warning("RabbitMQ connection lost: %s", exc)
 
-    def _on_reconnect(_conn, *_):
+    def _on_reconnect(_conn: Any, *_: Any) -> None:
         logging.info("Reconnected to RabbitMQ")
 
     connection.close_callbacks.add(_on_close, weak=False)
@@ -63,7 +67,7 @@ async def run_worker_loop(
     input_queue: str,
     output_queue: str,
     process_fn: Callable[[str], Awaitable[str]],
-    max_iterations=None,
+    max_iterations: int | None = None,
 ) -> None:
     """
     Run a worker that continuously listens to a queue, processes a task, and publishes the result.

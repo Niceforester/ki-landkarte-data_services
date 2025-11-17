@@ -1,6 +1,9 @@
 from __future__ import annotations
+
+from typing import Dict, Protocol
+
 from shared.models.llm_task import LLMTask
-from typing import Protocol, Dict
+
 from updater.updater.url_classification_methods import URLClassifier
 
 Page = Dict[str, str]
@@ -11,7 +14,16 @@ class SelectorStrategy(Protocol):
     Basic selection strategy for the page best fitting page for a given task.
     """
 
-    def score(self, page: Page, task: LLMTask) -> float: ...
+    def score(self, page: Page, task: LLMTask) -> float:
+        """Score a page based on the url_classifier and keywords.
+
+        Args:
+            page: page to score
+            task: task specifications
+
+        Returns: float: score
+        """
+        ...
 
 
 class UrlClassifierStrategy(SelectorStrategy):
@@ -45,6 +57,11 @@ class PagePicker:
     """
 
     def __init__(self, strategies: list[SelectorStrategy]) -> None:
+        """Selects pages based on a chosen task using configured strategies.
+
+        Args:
+            strategies (list[SelectorStrategy]): A list of page-selection strategies used to determine which pages to pick.
+        """
         self.strategies = strategies
 
     def pick(self, pages: list[Page], task: LLMTask) -> list[Page]:

@@ -1,23 +1,25 @@
-import pytest
 import logging
-from unittest.mock import AsyncMock, patch, MagicMock
-from requests.exceptions import Timeout, ConnectionError
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from _pytest.logging import LogCaptureFixture
+from requests.exceptions import ConnectionError, Timeout
 
 from shared.services.api_connection import (
+    BASE_URL,
+    TIMEOUT,
+    delete_crawl_result,
+    get_crawl_result,
+    get_extractor_result,
     post_crawl_result,
     post_extractor_result,
     post_updater_result,
-    get_crawl_result,
-    get_extractor_result,
-    delete_crawl_result,
-    BASE_URL,
-    TIMEOUT,
 )
 
 
 @pytest.mark.asyncio
 @patch("shared.services.api_connection.requests.post")
-async def test_post_crawl_result_success(mock_post):
+async def test_post_crawl_result_success(mock_post: AsyncMock) -> None:
     """Test successful posting of a CrawlResult."""
     fake_response = MagicMock()
     fake_response.json.return_value = {"id": "123"}
@@ -39,7 +41,9 @@ async def test_post_crawl_result_success(mock_post):
 
 @pytest.mark.asyncio
 @patch("shared.services.api_connection.requests.post", side_effect=Timeout("timeout"))
-async def test_post_crawl_result_timeout(mock_post, caplog):
+async def test_post_crawl_result_timeout(
+    mock_post: AsyncMock, caplog: LogCaptureFixture
+) -> None:
     """Test timeout handling when posting a CrawlResult."""
     caplog.set_level(logging.ERROR)
     mock_crawl_result = AsyncMock()
@@ -55,7 +59,9 @@ async def test_post_crawl_result_timeout(mock_post, caplog):
     "shared.services.api_connection.requests.post",
     side_effect=ConnectionError("connection"),
 )
-async def test_post_crawl_result_connection_error(mock_post, caplog):
+async def test_post_crawl_result_connection_error(
+    mock_post: AsyncMock, caplog: LogCaptureFixture
+) -> None:
     """Test connection error handling when posting a CrawlResult."""
     caplog.set_level(logging.ERROR)
     mock_crawl_result = AsyncMock()
@@ -68,7 +74,7 @@ async def test_post_crawl_result_connection_error(mock_post, caplog):
 
 @pytest.mark.asyncio
 @patch("shared.services.api_connection.requests.get")
-async def test_get_crawl_result_success(mock_get):
+async def test_get_crawl_result_success(mock_get: AsyncMock) -> None:
     """Test successful fetching of a CrawlResult."""
     fake_response = MagicMock()
     fake_response.json.return_value = {"crawl": "ok"}
@@ -91,7 +97,7 @@ async def test_get_crawl_result_success(mock_get):
 
 @pytest.mark.asyncio
 @patch("shared.services.api_connection.requests.delete")
-async def test_delete_crawl_result_success(mock_delete):
+async def test_delete_crawl_result_success(mock_delete: AsyncMock) -> None:
     """Test successful deletion of a CrawlResult."""
     mock_delete.return_value = MagicMock()
     mock_reference = AsyncMock()
@@ -105,7 +111,7 @@ async def test_delete_crawl_result_success(mock_delete):
 
 @pytest.mark.asyncio
 @patch("shared.services.api_connection.requests.post")
-async def test_post_extractor_result_success(mock_post):
+async def test_post_extractor_result_success(mock_post: AsyncMock) -> None:
     """Test successful posting of an ExtractorResult."""
     fake_response = MagicMock()
     fake_response.json.return_value = {"id": "999"}
@@ -126,7 +132,7 @@ async def test_post_extractor_result_success(mock_post):
 
 @pytest.mark.asyncio
 @patch("shared.services.api_connection.requests.get")
-async def test_get_extractor_result_success(mock_get):
+async def test_get_extractor_result_success(mock_get: AsyncMock) -> None:
     """Test successful fetching of an ExtractorResult."""
     fake_response = MagicMock()
     fake_response.json.return_value = {"extractor": "result"}
@@ -147,7 +153,7 @@ async def test_get_extractor_result_success(mock_get):
 
 @pytest.mark.asyncio
 @patch("shared.services.api_connection.requests.post")
-async def test_post_updater_result_success(mock_post):
+async def test_post_updater_result_success(mock_post: AsyncMock) -> None:
     """Test successful posting of an UpdaterResult."""
     fake_response = MagicMock()
     fake_response.json.return_value = {"id": "updater123"}

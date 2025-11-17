@@ -1,17 +1,19 @@
 import logging
-from typing import Optional, Dict, Any, List
+from typing import Any, Dict, List, Optional
+
 from shared.models.contact import Contact
 from shared.models.extractor_result import ExtractorResult
+
 from updater.updater.contactextraction.contact_extraction_utility import (
-    extract_zip_code_and_city,
-    extract_street_house_number,
     extract_contact_person,
-    extract_phone_number,
     extract_email,
+    extract_phone_number,
+    extract_street_house_number,
+    extract_zip_code_and_city,
 )
 from updater.updater.contactextraction.extraction_helper_functions import (
-    clean_format_page_content,
     add_missing_spaces,
+    clean_format_page_content,
 )
 
 
@@ -77,8 +79,8 @@ class ContactExtractor:
 
     @staticmethod
     def extract_contact_from_extractorresult(
-        cli, extractor_result: ExtractorResult
-    ) -> Contact:
+        cli: "ContactExtractor", extractor_result: ExtractorResult
+    ) -> Contact | None:
         """
         Identify the contact page with URL and content scoring based on keywords.
 

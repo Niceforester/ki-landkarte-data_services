@@ -1,12 +1,15 @@
 import unittest
+from datetime import datetime
+from unittest.mock import Mock
+
 from shared.models.extractor_result import ExtractorResult
 from shared.models.page import Page
+
 from updater.updater.model import create_updater_result
-from datetime import datetime
 
 
 class TestUpdaterResultEmptyFields(unittest.TestCase):
-    def test_updater_result_empty_fields(self):
+    def test_updater_result_empty_fields(self) -> None:
         """
         Test case for an UpdaterResult created from an ExtractorResult with only empty values.
 
@@ -19,6 +22,7 @@ class TestUpdaterResultEmptyFields(unittest.TestCase):
         Returns:
             None: Asserts that all UpdaterResult fields are empty.
         """
+        mock_llm = Mock()
         extractor_result = ExtractorResult(
             cid="",
             tax_no="",
@@ -30,7 +34,7 @@ class TestUpdaterResultEmptyFields(unittest.TestCase):
                 )
             ],
         )
-        updater_result = create_updater_result(extractor_result)
+        updater_result = create_updater_result(extractor_result, mock_llm)
         self.assertEqual(updater_result.logo, "")
         self.assertEqual(updater_result.tags, [])
         self.assertEqual(updater_result.description_long, "")

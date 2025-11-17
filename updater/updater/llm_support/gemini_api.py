@@ -1,15 +1,18 @@
+import json
 import logging
 import os
 import sys
 from datetime import datetime
-import json
-from updater.updater.llm_support.llm_interface import LLMInterface
-from updater.updater.llm_support.prompt_builder import PromptFactory
-from typing_extensions import override
-from shared.constants import GEMINI_ENV_KEY_NAME, GENAI_MODEL_NAME
+from typing import Any
+
 from dotenv import load_dotenv
 from google import genai  # type: ignore[import-untyped]
 from google.genai import types  # type: ignore[import-untyped]
+from shared.constants import GEMINI_ENV_KEY_NAME, GENAI_MODEL_NAME
+from typing_extensions import override
+
+from updater.updater.llm_support.llm_interface import LLMInterface
+from updater.updater.llm_support.prompt_builder import PromptFactory
 
 # use dotenv to find .env file
 load_dotenv()
@@ -24,8 +27,9 @@ class GeminiLlmInstance(LLMInterface):
 
     # enforce response in german
     __GERMAN_REINFORCEMENT_PROMPT = "ausschließlich auf deutsch antworten"
+    GEMINI_API_KEY: str | None
 
-    def __init__(self, env_key_name: str, template_dir: str = "templates"):
+    def __init__(self, env_key_name: str, template_dir: str = "templates") -> None:
         """
         Args:
               env_key_name: name of key in .env to find
@@ -41,7 +45,7 @@ class GeminiLlmInstance(LLMInterface):
         # Prompt factory for most deterministic extraction with llm
         self.prompt_factory = PromptFactory(template_dir)
 
-    def find_valid_key(self, env_key_name):
+    def find_valid_key(self, env_key_name: str) -> str:
         """
         find a valid Gemini API key in .env file
         Args:
@@ -57,7 +61,7 @@ class GeminiLlmInstance(LLMInterface):
             sys.exit("No valid Gemini API key found in .env file. Exiting.")
 
     @override
-    def log_llm_usage(self, tokens, valid):
+    def log_llm_usage(self, tokens: int, valid: bool) -> None:
         """
         log usage of Gemini in the usage log for cost and request tracking
         Args: tokens: length of response
@@ -80,7 +84,7 @@ class GeminiLlmInstance(LLMInterface):
             self.logger.error("Failed to write to log file")
 
     @override
-    def query(self, prompt: str, temperature: float = 0.2):
+    def query(self, prompt: str, temperature: float = 0.2) -> str | None:
         """
         send prompt to Google Gemini via the google-genai client
         Args:
@@ -109,7 +113,7 @@ class GeminiLlmInstance(LLMInterface):
             self.log_llm_usage(0, False)
             return None
 
-    def build_query(self, task: PromptFactory.Task, **prompt_args) -> str:
+    def build_query(self, task: PromptFactory.Task, **prompt_args: Any) -> str | None:
         """
         Build the prompt via prompt-factory and prompt Gemini with task
 
@@ -124,7 +128,7 @@ class GeminiLlmInstance(LLMInterface):
         # prompts gemini with a rendered jinja file
         return self.query(self.__GERMAN_REINFORCEMENT_PROMPT + prompt_obj.render())
 
-    def __del__(self):
+    def __del__(self) -> None:
         """
         remove api key from memory
         """

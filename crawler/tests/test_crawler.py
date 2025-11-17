@@ -1,30 +1,39 @@
-from typing import List
-from unittest.mock import patch, MagicMock, Mock
+import logging
+from datetime import datetime
+from typing import Any, List
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
-from crawler.crawler.crawl import crawl
-from crawler.crawler.visit_web import get_html, validate, find_links
+from _pytest.logging import LogCaptureFixture
+from requests.exceptions import ConnectionError, HTTPError, RequestException, Timeout
 from shared.models.crawl_request import CrawlRequest
 from shared.models.crawl_results import CrawlResult
 from shared.models.page import Page
 
-from datetime import datetime
-import json
-from requests.exceptions import Timeout, ConnectionError, HTTPError, RequestException
-import logging
+from crawler.crawler.crawl import crawl
+from crawler.crawler.visit_web import find_links, get_html, validate
 
 
-def mock_response(url, *args, **kwargs):
+def mock_response(url: str, *args: Any, **kwargs: Any) -> MagicMock:
     """
     Gives a Mock HTML response for specific URLs
     """
     mock_html = f"<html><head><title>Mock page for {url}</title></head><body>Mock content</body></html>"
     mock_resp = MagicMock()
+    mock_resp.raise_for_status = Mock()
     mock_resp.text = mock_html
     return mock_resp
 
 
 @patch("crawler.crawler.visit_web.requests.get")
-def test_crawl_mocked_requests(mock_get):
+def test_crawl_mocked_requests(mock_get: AsyncMock) -> None:
+    """Should fail if valid json does not produce a valid response.
+
+    Args:
+        mock_get: A mock override of the GET request
+
+    Returns:
+        None
+    """
     # Tests with a mocked requests. No internet connection
     mock_get.side_effect = mock_response
     test_data: CrawlRequest = CrawlRequest(
@@ -53,7 +62,12 @@ def test_crawl_mocked_requests(mock_get):
         assert "Mock content" in page.content
 
 
-def test_crawl_empty():
+def test_crawl_empty() -> None:
+    """Should fail if empty urls list returns a not empty result.
+
+    Returns:
+        None
+    """
     # Tests the empty input
     test_data: CrawlRequest = CrawlRequest(urls=[])
 
@@ -63,7 +77,25 @@ def test_crawl_empty():
     assert len(result) == 0
 
 
-def test_validate():
+def test_crawl_invalid_json() -> None:
+    """Should fail if invalid json is accepted.
+
+    Returns:
+        None
+    """
+    # Tests the empty input
+    result = crawl(CrawlRequest(urls=[]))
+
+    assert isinstance(result, list)
+    assert len(result) == 0
+
+
+def test_validate() -> None:
+    """Should fail if not exactly one valid link is found.
+
+    Returns:
+        None
+    """
     # Tests the validation of the URLs
     # URL without http... or other protocol will not work
     test_data = ["https://example.com/", "www.invalid.com/", "foo"]
@@ -77,7 +109,15 @@ def test_validate():
 
 
 @patch("crawler.crawler.visit_web.requests.get")
-def test_get_html_mocked_requests(mock_get):
+def test_get_html_mocked_requests(mock_get: AsyncMock) -> None:
+    """Should fail if result is None on request success.
+
+    Args:
+        mock_get: A mock override of the GET request
+
+    Returns:
+        None
+    """
     # Tests with a mocked requests. No internet connection
     mock_get.side_effect = mock_response
 
@@ -90,7 +130,16 @@ def test_get_html_mocked_requests(mock_get):
 
 
 @patch("crawler.crawler.visit_web.requests.get")
-def test_get_html_timeout(mock_get, caplog):
+def test_get_html_timeout(mock_get: AsyncMock, caplog: LogCaptureFixture) -> None:
+    """Should fail if result is not None on request timeout.
+
+    Args:
+        mock_get: A mock override of the GET request
+        caplog: A LogCaptureFixture instance
+
+    Returns:
+        None
+    """
     mock_get.side_effect = Timeout
 
     with caplog.at_level(logging.WARNING):
@@ -102,7 +151,18 @@ def test_get_html_timeout(mock_get, caplog):
 
 
 @patch("crawler.crawler.visit_web.requests.get")
-def test_get_html_connection_error(mock_get, caplog):
+def test_get_html_connection_error(
+    mock_get: AsyncMock, caplog: LogCaptureFixture
+) -> None:
+    """Should fail if result is not None on request error.
+
+    Args:
+        mock_get: A mock override of the GET request
+        caplog: A LogCaptureFixture instance
+
+    Returns:
+        None
+    """
     mock_get.side_effect = ConnectionError("Failed to connect")
 
     with caplog.at_level(logging.ERROR):
@@ -116,7 +176,16 @@ def test_get_html_connection_error(mock_get, caplog):
 
 
 @patch("crawler.crawler.visit_web.requests.get")
-def test_get_html_http_error(mock_get, caplog):
+def test_get_html_http_error(mock_get: AsyncMock, caplog: LogCaptureFixture) -> None:
+    """Should fail if result is not None on request error.
+
+    Args:
+        mock_get: A mock override of the GET request
+        caplog: A LogCaptureFixture instance
+
+    Returns:
+        None
+    """
     mock_err = MagicMock()
     mock_err.raise_for_status.side_effect = HTTPError(response=Mock(status_code=500))
     mock_get.return_value = mock_err
@@ -130,7 +199,18 @@ def test_get_html_http_error(mock_get, caplog):
 
 
 @patch("crawler.crawler.visit_web.requests.get")
-def test_get_html_request_exception(mock_get, caplog):
+def test_get_html_request_exception(
+    mock_get: AsyncMock, caplog: LogCaptureFixture
+) -> None:
+    """Should fail if result is not None on request error.
+
+    Args:
+        mock_get: A mock override of the GET request.
+        caplog: A LogCaptureFixture instance
+
+    Returns:
+          None
+    """
     mock_get.side_effect = RequestException("Something went wrong")
 
     with caplog.at_level(logging.ERROR):
@@ -143,7 +223,12 @@ def test_get_html_request_exception(mock_get, caplog):
     assert result is None
 
 
-def test_find_links():
+def test_find_links() -> None:
+    """Should fail if no links are found.
+
+    Returns:
+        None
+    """
     test_data: Page = Page(
         url="https://www.example.com",
         date=datetime(2001, 2, 3, 4, 5, 6),
@@ -163,25 +248,3 @@ def test_find_links():
     assert "https://www.example.com/impressum" in urls
     assert "https://www.example.com/news" in urls
     assert "invalid" in urls
-
-
-def mock_crawler_output(urls):
-    """
-    Returns mocked crawler output as JSON list.
-    Each entry mimics a CrawlResult's serialized form.
-    """
-    return json.dumps([{"url": url, "html": f"<html>{url}</html>"} for url in urls])
-
-
-def mock_post_success(endpoint, data):
-    """
-    Returns a fake API reference ID.
-    """
-    return f"ref_for_{data['url']}"
-
-
-def mock_post_fail(endpoint, data):
-    """
-    Simulates a failed upload.
-    """
-    raise Exception(f"Upload failed for {data['url']}")

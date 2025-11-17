@@ -1,9 +1,10 @@
-from crawler.crawler.visit_web import get_html, validate, find_links
+import logging
 from typing import List
 
 from shared.models.crawl_request import CrawlRequest
 from shared.models.crawl_results import CrawlResult
-import logging
+
+from crawler.crawler.visit_web import find_links, get_html, validate
 
 
 def crawl(request: CrawlRequest) -> List[CrawlResult]:

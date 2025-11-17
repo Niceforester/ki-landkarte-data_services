@@ -1,12 +1,14 @@
-import pytest
 import asyncio
 from unittest.mock import AsyncMock, patch
-from shared.services.rabbitmq_ds import run_worker_loop, publish_message
+
+import pytest
 from aiormq import AMQPConnectionError
+
+from shared.services.rabbitmq_ds import publish_message, run_worker_loop
 
 
 @pytest.mark.asyncio
-async def test_publish_message():
+async def test_publish_message() -> None:
     """
     Test that `publish_message` declares the queue and publishes the message
     using the provided Mock-channel.
@@ -22,7 +24,7 @@ async def test_publish_message():
 
 
 @pytest.mark.asyncio
-async def test_run_worker_loop_handles_connection_errors():
+async def test_run_worker_loop_handles_connection_errors() -> None:
     """
     Test that `run_worker_loop` handles AMQPConnectionError gracefully.
 

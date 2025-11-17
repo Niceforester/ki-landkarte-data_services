@@ -1,20 +1,20 @@
-from unittest.mock import patch
-
 import json
+from datetime import datetime
+from typing import Any
+from unittest.mock import AsyncMock, patch
 
-
-from extractor.extractor.data_extraction import extract_from_crawlresult
+from _pytest.monkeypatch import MonkeyPatch
+from lxml.etree import ParserError
 from shared.models.crawl_results import CrawlResult
 from shared.models.page import Page
-from extractor.extractor.parser import extract_plaintext
+
 import extractor.extractor.parser as parser_fail
-from lxml.etree import ParserError
-from extractor.extractor.parser import find_imprint_in_crawlresult
-from extractor.extractor.data_extraction import extract_tax_no
+from extractor.extractor.data_extraction import extract_from_crawlresult, extract_tax_no
 from extractor.extractor.extract_utility import does_contain_central_germany_zip
+from extractor.extractor.parser import extract_plaintext, find_imprint_in_crawlresult
 
 
-def test_extract_from_crawlresult_with_valid_data():
+def test_extract_from_crawlresult_with_valid_data() -> None:
     """
     Test extraction from a valid CrawlResult that includes
     an imprint page and a central german postal code.
@@ -42,7 +42,7 @@ def test_extract_from_crawlresult_with_valid_data():
         pages=[
             Page(
                 url="https://www.kupper-it.com/impressum",
-                date="2025-06-12T17:45:50",
+                date=datetime.fromisoformat("2025-06-12T17:45:50"),
                 content=html,
             )
         ],
@@ -67,7 +67,7 @@ def test_extract_from_crawlresult_with_valid_data():
 
 
 @patch("extractor.extractor.data_extraction.get_company_id_by_tax_no")
-def test_extract_from_crawlresult_with_cid(get_company_id_by_tax_no):
+def test_extract_from_crawlresult_with_cid(get_company_id_by_tax_no: AsyncMock) -> None:
     """
     Test extraction from a valid CrawlResult that includes
     an imprint page and a central german postal code.s
@@ -97,7 +97,7 @@ def test_extract_from_crawlresult_with_cid(get_company_id_by_tax_no):
         pages=[
             Page(
                 url="https://www.kupper-it.com/impressum",
-                date="2025-06-12T17:45:50",
+                date=datetime.fromisoformat("2025-06-12T17:45:50"),
                 content=html,
             )
         ],
@@ -124,7 +124,9 @@ def test_extract_from_crawlresult_with_cid(get_company_id_by_tax_no):
 
 @patch("extractor.extractor.data_extraction.get_company_id_by_tax_no")
 @patch("extractor.extractor.data_extraction.generate_cid")
-def test_extract_from_crawlresult_without_cid(get_company_id_by_tax_no, generate_cid):
+def test_extract_from_crawlresult_without_cid(
+    get_company_id_by_tax_no: AsyncMock, generate_cid: AsyncMock
+) -> None:
     """
     Test extraction from a valid CrawlResult that includes
     an imprint page and a central german postal code.s
@@ -155,7 +157,7 @@ def test_extract_from_crawlresult_without_cid(get_company_id_by_tax_no, generate
         pages=[
             Page(
                 url="https://www.kupper-it.com/impressum",
-                date="2025-06-12T17:45:50",
+                date=datetime.fromisoformat("2025-06-12T17:45:50"),
                 content=html,
             )
         ],
@@ -180,7 +182,7 @@ def test_extract_from_crawlresult_without_cid(get_company_id_by_tax_no, generate
     assert "DE123456789" in result.tax_no or "DE123456789" in page.content
 
 
-def test_imprint_in_title():
+def test_imprint_in_title() -> None:
     """
     test should detect the word “Impressum” in the example page title
     in an HTML `<title>` tag
@@ -192,7 +194,7 @@ def test_imprint_in_title():
     """
     page = Page(
         url="https://company.com/about",
-        date="2025-06-12T17:45:50",
+        date=datetime.fromisoformat("2025-06-12T17:45:50"),
         content="<html><head><title>Impressum</title></head><body></body></html>",
     )
     crawl = CrawlResult(tld="example.com", pages=[page])
@@ -200,7 +202,7 @@ def test_imprint_in_title():
     assert result is not None
 
 
-def test_imprint_in_headings():
+def test_imprint_in_headings() -> None:
     """
     tests if “Impressum” is found in HTML headings tags
     Args:
@@ -211,7 +213,7 @@ def test_imprint_in_headings():
     """
     page = Page(
         url="https://kupper.com/about",
-        date="2025-06-12T17:45:50",
+        date=datetime.fromisoformat("2025-06-12T17:45:50"),
         content="<html><body><h1>Unser Impressum</h1></body></html>",
     )
     crawl = CrawlResult(tld="example.com", pages=[page])
@@ -220,7 +222,7 @@ def test_imprint_in_headings():
     assert result is not None
 
 
-def test_extract_plaintext_lxml_path():
+def test_extract_plaintext_lxml_path() -> None:
     """
     test if the fast lxml method can strip
     all markup and script content from an HTML string
@@ -246,7 +248,7 @@ def test_extract_plaintext_lxml_path():
     assert text.split("\n") == expected_lines
 
 
-def test_extract_plaintext_bs4_fallback(monkeypatch):
+def test_extract_plaintext_bs4_fallback(monkeypatch: MonkeyPatch) -> None:
     """
     test the fallback to BeautifulSoup by making lxml raise ParserError
     Args:
@@ -256,10 +258,9 @@ def test_extract_plaintext_bs4_fallback(monkeypatch):
         None: Asserts that BeautifulSoup fallback works correctly.
     """
 
-    def raise_error(*_a, **_kw):
+    def raise_error(*args: Any, **kwargs: Any) -> None:
         """
         function to raise ParserError in lxml.html.fromstring
-        Args *_a, **_kw: ignored arguments.
         Return: None just assert extracted text is 'Fallback'
         """
         raise ParserError("forced error")
@@ -272,7 +273,7 @@ def test_extract_plaintext_bs4_fallback(monkeypatch):
     assert extract_plaintext(broken_html) == "Fallback"
 
 
-def test_extract_correct_tax_no():
+def test_extract_correct_tax_no() -> None:
     """
     test if tax number is extracted correctly with whitespaces ant without white spaces
     Returns: None but asserts that tax numbers are extracted correctly as DE123456789 and nothing else.
@@ -310,7 +311,7 @@ def test_extract_correct_tax_no():
     assert g_tax_no is None
 
 
-def test_does_contain_central_germany_zip():
+def test_does_contain_central_germany_zip() -> None:
     """
     test if central german zip codes are recognized correctly with and without spaces and extra text in the input.
     Returns: None Asserts True for valid zip codes and False for invalid zip codes.
@@ -341,7 +342,7 @@ def test_does_contain_central_germany_zip():
     assert not invalid_zip_longer
 
 
-def mock_crawlresult(tld="example.com"):
+def mock_crawlresult(tld: str = "example.com") -> str:
     """
     Creates a valid serialized CrawlResult object.
     """
@@ -362,17 +363,3 @@ def mock_crawlresult(tld="example.com"):
             ],
         }
     )
-
-
-def mock_post_success(endpoint, data):
-    """
-    Simulates a successful post returning a reference string.
-    """
-    return f"ref_for_{endpoint}"
-
-
-def mock_post_fail(endpoint, data):
-    """
-    Simulates a failed post.
-    """
-    raise Exception(f"POST failed for {endpoint}")

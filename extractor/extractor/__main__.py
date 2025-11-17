@@ -2,20 +2,21 @@ import argparse
 import asyncio
 import json
 import logging
+import os
 from json import JSONDecodeError
 
+from shared.models.crawl_results import CrawlResult
 from shared.models.extractor_result import ExtractorResult
 from shared.models.reference_object import ReferenceObject
-from shared.services.data_service_logger import setup_logger
-from shared.services.rabbitmq_ds import run_worker_loop
-from .data_extraction import extract_from_crawlresult
-from shared.models.crawl_results import CrawlResult
-import os
 from shared.services.api_connection import (
+    delete_crawl_result,
     get_crawl_result,
     post_extractor_result,
-    delete_crawl_result,
 )
+from shared.services.data_service_logger import setup_logger
+from shared.services.rabbitmq_ds import run_worker_loop
+
+from .data_extraction import extract_from_crawlresult
 
 EXTRACTOR_INPUT = "EXTRACTOR_INPUT_QUEUE"
 EXTRACTOR_OUTPUT = "EXTRACTOR_OUTPUT_QUEUE"
@@ -76,7 +77,7 @@ async def extractor_worker_function(input_str: str) -> str:
                 logging.error(f"Failed to delete CrawlResult: {e}")
 
 
-def main():
+def main() -> None:
     """Main entry point for the extractor service.
 
     This function either:
@@ -122,6 +123,10 @@ def main():
             if crawl_result:
                 logging.info("Starting extraction process...")
                 result = extract_from_crawlresult(crawl_result)
+
+                if not result:
+                    logging.warning(f"CrawlResult is empty")
+                    return None
 
                 extractor_result_json = result.model_dump(mode="json")
                 logging.info(

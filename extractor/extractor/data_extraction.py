@@ -1,15 +1,17 @@
 import logging
 
 from shared.models.crawl_results import CrawlResult
-from shared.models.page import Page as ExtractedPage
 from shared.models.extractor_result import ExtractorResult
-from .parser import extract_plaintext, find_imprint_in_crawlresult
-from .extract_utility import (
-    generate_cid,
-    extract_tax_no,
-    does_contain_central_germany_zip,
-)
+from shared.models.page import Page as ExtractedPage
+
 from extractor.extractor.company_id_extraction import get_company_id_by_tax_no
+
+from .extract_utility import (
+    does_contain_central_germany_zip,
+    extract_tax_no,
+    generate_cid,
+)
+from .parser import extract_plaintext, find_imprint_in_crawlresult
 
 
 def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:

@@ -1,9 +1,12 @@
 import logging
+import os
 import re
 from typing import Dict, Optional
-from updater.updater.preprocessing import cut_text_snippet, normalize_url
+
 from updater.updater.classificationsmethods.train_svm_for_url import URLSSVMClassifier
-import os
+from updater.updater.preprocessing import cut_text_snippet, normalize_url
+
+from .preprocessing import cut_text_snippet, normalize_url
 
 
 class URLClassifier:
@@ -44,17 +47,20 @@ class URLClassifier:
         "main": [rf"^(?:https?://[^/]+(?:/[A-Za-z]{{2}})?/?|{SUFFIX_URL})$"],
     }
 
+    # defined margin for decision is 0.5
+    DECISION_MARGIN = 0.5
+
     # initialise trained model
     def __init__(
         self,
         model_path: str = os.path.join(
             BASE_DIR, "classificationsmethods", "svm_saved_model.joblib"
         ),
-    ):
+    ) -> None:
         """
         Use the regex and machine learning to classify urls.
         Args:
-        model_path str: default: ´<component-dir>/svm_saved_model.joblib´
+        model_path str: default: <component-dir>/svm_saved_model.joblib
 
         Returns URLClassifier: Instance with an SVM model loaded or only regex if not found
         """
@@ -98,7 +104,7 @@ class URLClassifier:
         Args:
           page: A dictionary containing the page data, including the 'url' and optionally text content.
 
-        Return str: predicted category label or None if no label is predicted.
+        Returns: str: predicted category label or None if no label is predicted.
         """
         url = normalize_url(page.get("url", ""))
         if url:
@@ -114,7 +120,7 @@ class URLClassifier:
                 pred = self.svm.predict(text, url)
                 margin = self.svm.decision_margin(text, url)
                 # the defined margin for decision is 0.5
-                if margin >= 0.5:
+                if margin >= self.DECISION_MARGIN:
                     logging.info(f"Classified with SVM as '{pred}' margin={margin:.2f}")
                     return pred
         logging.info("No URL was found to classify")

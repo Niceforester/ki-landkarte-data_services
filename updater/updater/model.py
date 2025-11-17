@@ -1,26 +1,23 @@
 import logging
 import os
 import re
+from datetime import datetime
 
 from shared.constants import GEMINI_ENV_KEY_NAME
+from shared.models.extractor_result import ExtractorResult
+from shared.models.llm_task import LLMTask
+from shared.models.updater_result import UpdaterResult
+from shared.models.url_collection import URLCollection
+
+from updater.updater.contactextraction.contact_extraction import ContactExtractor
 from updater.updater.contactextraction.contact_extraction_utility import (
     extract_company_name,
 )
-from datetime import datetime
-
 from updater.updater.llm_support.gemini_api import GeminiLlmInstance
-from updater.updater.llm_support.page_selection import (
-    PagePicker,
-    UrlClassifierStrategy,
-    LLMTask,
-)
-from shared.models.extractor_result import ExtractorResult
-from shared.models.updater_result import UpdaterResult
-from shared.models.url_collection import URLCollection
-from updater.updater.contactextraction.contact_extraction import ContactExtractor
+from updater.updater.llm_support.llm_interface import LLMInterface
+from updater.updater.llm_support.page_selection import PagePicker, UrlClassifierStrategy
 from updater.updater.llm_support.prompt_builder import PromptFactory
 from updater.updater.url_classification_methods import URLClassifier
-from updater.updater.llm_support.llm_interface import LLMInterface
 
 
 def create_updater_result(
@@ -100,8 +97,9 @@ def create_updater_result(
 
     # contact model
     contact = ContactExtractor.extract_contact_from_extractorresult(
-        ContactExtractor, extractor_result
+        ContactExtractor(), extractor_result
     )
+    assert contact is not None
 
     logging.info("Content information was extracted")
 
@@ -123,7 +121,8 @@ def create_updater_result(
                     "summary": "KUPPER IT GmbH ist ein etabliertes mittelständisches IT-Systemhaus mit Hauptsitz in Leipzig und weiteren Standorten in Berlin, Chemnitz, Ilmenau, Görlitz und Dresden. Seit der Gründung im Jahr 1993 bietet das Unternehmen umfassende IT-Dienstleistungen für Geschäftskunden in Mitteldeutschland. KUPPER IT betreibt eigene hochverfügbare Rechenzentren in Deutschland und ist spezialisiert auf Cloud-Lösungen, IT-Infrastruktur, IT-Sicherheit, Softwareentwicklung und Managed Services. Zum Leistungsangebot gehören unter anderem Cloud-Backup, virtuelle Server, Netzwerk- und Systemadministration, Security-Checks sowie die Digitalisierung von Geschäftsprozessen. Besonders im Bereich IT-Sicherheit setzt das Unternehmen auf zertifizierte Standards wie ISO 9001, ISO 27001 und ISO 27018. KUPPER IT arbeitet mit namhaften Technologiepartnern wie Cisco, Microsoft, Lenovo, Veeam und NetApp zusammen. Darüber hinaus engagiert sich das Unternehmen in regionalen Netzwerken wie dem Cluster IT Mitteldeutschland und dem eco-Verband der Internetwirtschaft. Mit rund 100 Mitarbeitenden versteht sich KUPPER IT als zuverlässiger IT-Versorger, der Unternehmen in der digitalen Transformation begleitet. Durch kontinuierliche Investitionen in Infrastruktur, Personal und Innovation stellt das Unternehmen moderne, skalierbare und sichere IT-Lösungen bereit, die an individuelle Kundenanforderungen angepasst sind. KUPPER IT steht für regionale Nähe, technische Kompetenz und langfristige Partnerschaften."
                 },
             },
-        ),
+        )
+        or "",
         description_short=llm.build_query(
             task=PromptFactory.Task.DESCRIPTION_SHORT,
             payload=llm_payload,
@@ -134,7 +133,8 @@ def create_updater_result(
                     "summary": "KUPPER IT GmbH ist ein etabliertes mittelständisches IT-Systemhaus mit Hauptsitz in Leipzig und weiteren Standorten in Berlin, Chemnitz, Ilmenau, Görlitz und Dresden. Seit der Gründung im Jahr 1993 bietet das Unternehmen umfassende IT-Dienstleistungen für Geschäftskunden in Mitteldeutschland. KUPPER IT betreibt eigene hochverfügbare Rechenzentren in Deutschland und ist spezialisiert auf Cloud-Lösungen, IT-Infrastruktur, IT-Sicherheit, Softwareentwicklung und Managed Services. Zum Leistungsangebot gehören unter anderem Cloud-Backup, virtuelle Server, Netzwerk- und Systemadministration, Security-Checks sowie die Digitalisierung von Geschäftsprozessen. Besonders im Bereich IT-Sicherheit setzt das Unternehmen auf zertifizierte Standards wie ISO 9001, ISO 27001 und ISO 27018. KUPPER IT arbeitet mit namhaften Technologiepartnern wie Cisco, Microsoft, Lenovo, Veeam und NetApp zusammen. Darüber hinaus engagiert sich das Unternehmen in regionalen Netzwerken wie dem Cluster IT Mitteldeutschland und dem eco-Verband der Internetwirtschaft. Mit rund 100 Mitarbeitenden versteht sich KUPPER IT als zuverlässiger IT-Versorger, der Unternehmen in der digitalen Transformation begleitet. Durch kontinuierliche Investitionen in Infrastruktur, Personal und Innovation stellt das Unternehmen moderne, skalierbare und sichere IT-Lösungen bereit, die an individuelle Kundenanforderungen angepasst sind. KUPPER IT steht für regionale Nähe, technische Kompetenz und langfristige Partnerschaften."
                 },
             },
-        ),
+        )
+        or "",
         use_cases=[],
         references=[],
         contact=contact,
@@ -174,7 +174,7 @@ def validate_extractor_result(
     # 2. check Tax number (Format: DE + 9 Numbers)
     tax_no = extractor_result.tax_no
     if not re.match(r"^DE\d{9}$", tax_no):
-        errors.append(f"error: 'tax_no' is invalid – '{extractor_result.tax_no}'")
+        errors.append(f"error: 'tax_no' is invalid - '{extractor_result.tax_no}'")
 
     # 3. check Pages and Content
     pages = extractor_result.pages
@@ -193,6 +193,22 @@ def validate_extractor_result(
 
 
 def update(extractor_result: ExtractorResult) -> UpdaterResult:
+    """Validate an `ExtractorResult` and generate an `UpdaterResult`.
+
+    The extractor result is validated, and an exception is raised if validation
+    fails. On success, a Gemini LLM instance is created and used to construct the
+    `UpdaterResult`.
+
+    Args:
+        extractor_result (ExtractorResult): Data produced by the extractor.
+
+    Returns:
+        UpdaterResult: The generated updater result.
+
+    Raises:
+        Exception: If validation fails.
+    """
+
     # Validate input
     is_valid, errors = validate_extractor_result(extractor_result)
     if not is_valid:

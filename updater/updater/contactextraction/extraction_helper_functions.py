@@ -1,6 +1,8 @@
 import logging
 import re
 
+from spacy.tokens import Span
+
 # legal company forms
 GERMAN_LEGAL_FORMS = [
     r"\bGmbH?\s*\b",
@@ -78,13 +80,13 @@ COMMON_ENCODING_BUGS = {
     "Ã¶": "ö",
     "Ã¤": "ä",
     "Ãœ": "Ü",
-    "Ã–": "Ö",
+    "Ã-": "Ö",
     "Ã„": "Ä",
     "Ã\x9f": "ß",
 }
 
 
-def get_german_legal_form():
+def get_german_legal_form() -> list[str]:
     """
     Retrieve the list of recognized German legal company forms.
 
@@ -95,7 +97,7 @@ def get_german_legal_form():
     return GERMAN_LEGAL_FORMS
 
 
-def dot_to_space(content_clean: str):
+def dot_to_space(content_clean: str) -> str:
     """
     Replace dots or slashes between alphanumeric characters with spaces.
 
@@ -169,7 +171,7 @@ def has_pre_excluded_term(text: str) -> bool:
     return any(term in text.lower() for term in PRE_EXCLUDED_TERMS)
 
 
-def clean_street_house_number(street: str):
+def clean_street_house_number(street: str) -> str:
     """
     Clean Legal forms and common nonsense from street name.
 
@@ -192,7 +194,7 @@ def clean_street_house_number(street: str):
     return street
 
 
-def contact_search_window(match_ent, content_clean: str):
+def contact_search_window(match_ent: Span, content_clean: str) -> bool:
     """
     Search for contact identifier near to entity position.
 

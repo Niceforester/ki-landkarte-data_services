@@ -1,5 +1,6 @@
-from jinja2 import Template
 from typing import Any, Mapping
+
+from jinja2 import Template
 from pydantic import BaseModel, ConfigDict
 
 

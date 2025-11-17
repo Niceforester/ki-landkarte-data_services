@@ -8,8 +8,6 @@ echo "Running ruff format check..."
 ruff format --check .
 
 echo "Running mypy..."
-mypy crawler/
-mypy extractor/
-mypy updater/
+mypy .
 
 echo "All checks passed!"

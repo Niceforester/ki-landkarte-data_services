@@ -1,9 +1,12 @@
-import unittest
-
-from shared.constants import GEMINI_ENV_KEY_NAME
-from updater.updater.llm_support.gemini_api import GeminiLlmInstance
-from updater.updater.llm_support import gemini_api
 import os
+import unittest
+from typing import Any
+
+from pytest import MonkeyPatch
+from shared.constants import GEMINI_ENV_KEY_NAME
+
+from updater.updater.llm_support import gemini_api
+from updater.updater.llm_support.gemini_api import GeminiLlmInstance
 
 os.environ.setdefault(GEMINI_ENV_KEY_NAME, "dummy")
 
@@ -23,7 +26,9 @@ class FakeGenaiClient:
         simulates a valid response from the Gemini.
         """
 
-        def generate_content(self, model, contents, config=None):
+        def generate_content(
+            self, model: str, contents: list[str], config: Any = None
+        ) -> Any:
             """
             return a fake response with text "Mock Answer"
             Args:
@@ -37,7 +42,14 @@ class FakeGenaiClient:
 
             return Resp()
 
-    def __init__(self, api_key=None):
+    def __init__(self, api_key: str | None = None) -> None:
+        """Initialize the fake Gemini client.
+
+        This sets up the mock `models` attribute, which always produces 503-style errors when invoked.
+
+        Args:
+            api_key (str | None): Optional dummy API key for interface compatibility.
+        """
         self.models = self.FakeModels()
 
 
@@ -48,7 +60,9 @@ class FakeGenaiClientNoText:
     """
 
     class FakeModels:
-        def generate_content(self, model, contents, config=None):
+        def generate_content(
+            self, model: str, contents: list[str], config: Any = None
+        ) -> Any:
             """
             return a fake response without text
             Args:
@@ -62,7 +76,14 @@ class FakeGenaiClientNoText:
 
             return Resp()
 
-    def __init__(self, api_key=None):
+    def __init__(self, api_key: str | None = None) -> None:
+        """Initialize the fake Gemini client.
+
+        This sets up the mock `models` attribute, which always produces 503-style errors when invoked.
+
+        Args:
+            api_key (str | None): Optional dummy API key for interface compatibility.
+        """
         self.models = self.FakeModels()
 
 
@@ -73,7 +94,9 @@ class FakeGenaiClient503:
     """
 
     class FakeModels:
-        def generate_content(self, model, contents, config=None):
+        def generate_content(
+            self, model: str, contents: list[str], config: Any = None
+        ) -> None:
             """
             raises a RuntimeError to simulate a 503 error response from the Gemini.
             Args:
@@ -86,12 +109,19 @@ class FakeGenaiClient503:
             # so sieht es aus, wenn httpx / die API knallt
             raise RuntimeError("503 Service Unavailable (mock)")
 
-    def __init__(self, api_key=None):
+    def __init__(self, api_key: str | None = None) -> None:
+        """Mock Gemini client that simulates a 503 Service Unavailable error.
+
+        This client is used for testing error handling and retry logic by always raising a `RuntimeError` when content generation is invoked.
+
+        Args:
+            api_key (str | None): Optional API key placeholder for interface compatibility.
+        """
         self.models = self.FakeModels()
 
 
 # valid Response mock
-def test_with_key_and_mock_url(monkeypatch):
+def test_with_key_and_mock_url(monkeypatch: MonkeyPatch) -> None:
     """
     test that query() returns a testtext
     for local testing the Gemini API is call and the response are
@@ -126,7 +156,7 @@ def test_with_key_and_mock_url(monkeypatch):
     assert result == "Mock Answer"
 
 
-def test_error_handling(monkeypatch):
+def test_error_handling(monkeypatch: MonkeyPatch) -> None:
     """
     Test that query() returns the fallback string when
     the Gemini API responds with Code  HTTP 500. Asserts that the result equals the expected error message.
@@ -152,7 +182,7 @@ def test_error_handling(monkeypatch):
 
 
 # mocked 503 response
-def test_service_unavailable_503(monkeypatch):
+def test_service_unavailable_503(monkeypatch: MonkeyPatch) -> None:
     """
     test handling of 503 error
     Asserts that the result equals the expected error message or None.

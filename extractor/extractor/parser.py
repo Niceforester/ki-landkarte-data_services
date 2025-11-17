@@ -1,7 +1,8 @@
 import logging
-from typing import List, Any, cast
-from lxml import etree, html
+from typing import Any, List, cast
+
 from bs4 import BeautifulSoup
+from lxml import etree, html
 from shared.models.crawl_results import CrawlResult
 from shared.models.page import Page
 
