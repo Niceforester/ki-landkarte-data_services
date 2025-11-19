@@ -123,7 +123,7 @@ def main() -> None:
                 # save in .json file
                 with open(target_file, "w", encoding="utf-8") as f:
                     json.dump(updater_result_json, f, indent=2, ensure_ascii=False)
-
+                print(updater_result_json)
                 if args.use_api:
                     logging.info("Uploading updater results to API...")
                     reference_object: ReferenceObject = asyncio.run(
