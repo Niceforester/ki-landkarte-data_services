@@ -104,3 +104,6 @@ websockets==15.0.1
 wrapt==2.0.0
 yarl==1.22.0
 vulture~=2.14
+
+typing_extensions~=4.13.2
+openai~=2.8.1

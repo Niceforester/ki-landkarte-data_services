@@ -1,2 +1,5 @@
 GEMINI_ENV_KEY_NAME = "GEMINI_API_KEY"
 GENAI_MODEL_NAME = "gemini-2.5-flash"
+IONOS_ENV_KEY_NAME = "LLM_API_KEY"
+IONOS_BASE_URL_ENV = "https://openai.inference.de-txl.ionos.com/v1"
+IONOS_MODEL_NAME_ENV = "mistralai/Mistral-Nemo-Instruct-2407"

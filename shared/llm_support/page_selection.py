@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import Dict, Protocol
 
 from shared.models.llm_task import LLMTask
-
 from updater.updater.url_classification_methods import URLClassifier
 
 Page = Dict[str, str]

@@ -6,13 +6,13 @@ from datetime import datetime
 from typing import Any
 
 from dotenv import load_dotenv
-from google import genai
-from google.genai import types
-from shared.constants import GEMINI_ENV_KEY_NAME, GENAI_MODEL_NAME
+from google import genai  # type: ignore[import-untyped]
+from google.genai import types  # type: ignore[import-untyped]
 from typing_extensions import override
 
-from updater.updater.llm_support.llm_interface import LLMInterface
-from updater.updater.llm_support.prompt_builder import PromptFactory
+from shared.constants import GEMINI_ENV_KEY_NAME, GENAI_MODEL_NAME
+from shared.llm_support.llm_interface import LLMInterface
+from shared.llm_support.prompt_builder import PromptFactory
 
 # use dotenv to find .env file
 load_dotenv()
@@ -66,7 +66,6 @@ class GeminiLlmInstance(LLMInterface):
         log usage of Gemini in the usage log for cost and request tracking
         Args: tokens: length of response
               valid: true if response is valid
-        Returns: key if found else None
         """
         entry = {
             "time": datetime.now().isoformat(timespec="seconds"),
@@ -84,7 +83,7 @@ class GeminiLlmInstance(LLMInterface):
             self.logger.error("Failed to write to log file")
 
     @override
-    def query(self, prompt: str) -> str | None:
+    def query(self, prompt: str, temperature: float = 0.2) -> str | None:
         """
         send prompt to Google Gemini via the google-genai client
         Args:

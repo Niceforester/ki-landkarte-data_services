@@ -4,9 +4,8 @@ from typing import Any
 
 from pytest import MonkeyPatch
 from shared.constants import GEMINI_ENV_KEY_NAME
-
-from updater.updater.llm_support import gemini_api
-from updater.updater.llm_support.gemini_api import GeminiLlmInstance
+from shared.llm_support import gemini_api
+from shared.llm_support.gemini_api import GeminiLlmInstance
 
 os.environ.setdefault(GEMINI_ENV_KEY_NAME, "dummy")
 
