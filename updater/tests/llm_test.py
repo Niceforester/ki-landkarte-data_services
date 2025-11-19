@@ -270,7 +270,7 @@ class FakeOpenAiClient:
 
             def __init__(self) -> None:
                 """
-                Mocked Completion
+                Mocked Choice
                 """
                 self.choices = [self.Choice()]
 
@@ -283,7 +283,7 @@ class FakeOpenAiClient:
             top_p: float | None = None,
         ) -> Any:
             """
-            Return a fake completion with text "Mock Answer".
+            Returns a fake completion with text "Mock Answer".
 
             Args:
                 model: model name
@@ -301,7 +301,7 @@ class FakeOpenAiClient:
 
         def __init__(self) -> None:
             """
-            Mocked Client
+            Mocked Completion
             """
             self.completions = FakeOpenAiClient.FakeChatCompletions()
 
@@ -327,14 +327,14 @@ class FakeOpenAiClientNoText:
                 class Message:
                     def __init__(self) -> None:
                         """
-                        Mocked Completion
+                        Mocked Content
                         """
                         # empty string to simulate missing content
                         self.content = ""
 
                 def __init__(self) -> None:
                     """
-                    Mocked Completion
+                    Mocked Message object.
                     """
                     self.message = self.Message()
 
