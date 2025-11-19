@@ -28,7 +28,7 @@ RABBITMQ_URL = f"amqp://{RABBITMQ_USERNAME}:{RABBITMQ_PASSWORD}@{RABBITMQ_HOST}/
 
 
 @retry(wait=wait_fixed(5), stop=stop_never)
-async def get_rabbitmq_connection(retry_delay: int = 5) -> AbstractRobustConnection:
+async def get_rabbitmq_connection(*_: Any) -> AbstractRobustConnection:
     """
     Establish and return a robust connection to RabbitMQ.
 

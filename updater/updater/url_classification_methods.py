@@ -4,7 +4,6 @@ import re
 from typing import Dict, Optional
 
 from updater.updater.classificationsmethods.train_svm_for_url import URLSSVMClassifier
-from updater.updater.preprocessing import cut_text_snippet, normalize_url
 
 from .preprocessing import cut_text_snippet, normalize_url
 

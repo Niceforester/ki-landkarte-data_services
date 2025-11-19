@@ -4,18 +4,15 @@ import re
 from typing import List, Optional
 from urllib.parse import urlparse
 
-import joblib  # type: ignore
+import joblib
 import pandas as pd
-from sklearn.compose import ColumnTransformer  # type: ignore
-from sklearn.feature_extraction.text import TfidfVectorizer  # type: ignore
-from sklearn.metrics import balanced_accuracy_score  # type: ignore
-from sklearn.model_selection import cross_val_score, train_test_split  # type: ignore
-from sklearn.pipeline import Pipeline  # type: ignore
-from sklearn.preprocessing import StandardScaler  # type: ignore
-from sklearn.svm import LinearSVC  # type: ignore
-
-pipeline: Optional[Pipeline]
-classes: List[str]
+from sklearn.compose import ColumnTransformer
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics import balanced_accuracy_score
+from sklearn.model_selection import cross_val_score, train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import LinearSVC
 
 
 class URLSSVMClassifier:
@@ -37,7 +34,7 @@ class URLSSVMClassifier:
         logging.info("Initializing new classifier")
         self.pipeline = None
         self.svm = None
-        self.classes: List[str] = []
+        self.classes: List[str] = []  # noqa
         if model_path and os.path.isfile(model_path):
             self.load_model(model_path)
 
@@ -193,7 +190,7 @@ class URLSSVMClassifier:
         bal_acc = balanced_accuracy_score(y_val, y_pred)
         logging.info("Validation balanced accuracy: %.3f", bal_acc)
         assert self.pipeline is not None
-        self.classes = self.pipeline.named_steps["classify"].classes_
+        self.classes = self.pipeline.named_steps["classify"].classes_  # noqa
 
     def save_model_deploy(self, model_path: str) -> None:
         """Saves the trained model pipeline to disk.
@@ -224,7 +221,7 @@ class URLSSVMClassifier:
         data = joblib.load(model_path)
         self.pipeline = data["pipeline"]
         assert self.pipeline is not None
-        self.classes = self.pipeline.named_steps["classify"].classes_
+        self.classes = self.pipeline.named_steps["classify"].classes_  # noqa
 
     def predict(self, text: str, url: Optional[str] = None) -> str:
         """Predicts the label for a given text and optional URL.

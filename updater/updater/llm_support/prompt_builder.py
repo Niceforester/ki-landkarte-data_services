@@ -22,7 +22,7 @@ class PromptBuilder(ABC):
         self._context: MutableMapping[str, Any] = {}
 
     # standard prompt engineering techniques
-    def add_example(
+    def add_example(  # noqa
         self, *, input_example: str, output_example: Mapping[str, Any]
     ) -> PromptBuilder:
         """
@@ -39,7 +39,7 @@ class PromptBuilder(ABC):
         }
         return self
 
-    def add_payload(self, payload: str) -> PromptBuilder:
+    def add_payload(self, payload: str) -> PromptBuilder:  # noqa
         """
         Set the concrete payload to process.
 
@@ -50,7 +50,7 @@ class PromptBuilder(ABC):
         self._context["payload"] = payload
         return self
 
-    def add_schema(self, schema: Mapping[str, str]) -> PromptBuilder:
+    def add_schema(self, schema: Mapping[str, str]) -> PromptBuilder:  # noqa
         """
         Define the target JSON schema.
 

@@ -13,7 +13,7 @@ from crawler.crawler.crawl import crawl
 from crawler.crawler.visit_web import find_links, get_html, validate
 
 
-def mock_response(url: str, *args: Any, **kwargs: Any) -> MagicMock:
+def mock_response(url: str, *_: Any, **__: Any) -> MagicMock:
     """
     Gives a Mock HTML response for specific URLs
     """

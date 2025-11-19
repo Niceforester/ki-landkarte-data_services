@@ -150,7 +150,7 @@ def find_imprint_in_crawlresult(crawl: CrawlResult) -> Page | None:
         if impressum:
             impressum_text = impressum.get_text()
         content = f"{title} {headings} {impressum_text}".lower()
-        if "impressum" or "imprint" in content:
+        if "impressum" in content or "imprint" in content:
             logging.info("Page with impressum or imprint found with BeautifulSoup")
             return page
     logging.warning("No impressum found for " + page.url)

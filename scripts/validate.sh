@@ -10,4 +10,8 @@ ruff format --check .
 echo "Running mypy..."
 mypy .
 
+echo "Running deadcode check..."
+python -m vulture --exclude "**/shared/models/*.py,*/.venv/*.py,*/venv/*.py" .
+# exclude model definitions and virtual env
+
 echo "All checks passed!"

@@ -20,10 +20,6 @@ extend = "../ruff.toml"
 "**/{tests}/*" = ["PLR2004"]
 # ignore magic numbers in tests/
 
-[tool.mypy]
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-
 [tool.pytest.ini_options]
 minversion = "6.0"
 addopts = "-rA"

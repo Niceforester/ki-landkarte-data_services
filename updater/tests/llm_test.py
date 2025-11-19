@@ -27,7 +27,10 @@ class FakeGenaiClient:
         """
 
         def generate_content(
-            self, model: str, contents: list[str], config: Any = None
+            self,
+            model: str,  # noqa
+            contents: list[str],  # noqa
+            config: Any = None,  # noqa
         ) -> Any:
             """
             return a fake response with text "Mock Answer"
@@ -42,7 +45,7 @@ class FakeGenaiClient:
 
             return Resp()
 
-    def __init__(self, api_key: str | None = None) -> None:
+    def __init__(self, api_key: str | None = None) -> None:  # noqa
         """Initialize the fake Gemini client.
 
         This sets up the mock `models` attribute, which always produces 503-style errors when invoked.
@@ -61,7 +64,10 @@ class FakeGenaiClientNoText:
 
     class FakeModels:
         def generate_content(
-            self, model: str, contents: list[str], config: Any = None
+            self,
+            model: str,  # noqa
+            contents: list[str],  # noqa
+            config: Any = None,  # noqa
         ) -> Any:
             """
             return a fake response without text
@@ -76,7 +82,7 @@ class FakeGenaiClientNoText:
 
             return Resp()
 
-    def __init__(self, api_key: str | None = None) -> None:
+    def __init__(self, api_key: str | None = None) -> None:  # noqa
         """Initialize the fake Gemini client.
 
         This sets up the mock `models` attribute, which always produces 503-style errors when invoked.
@@ -95,7 +101,10 @@ class FakeGenaiClient503:
 
     class FakeModels:
         def generate_content(
-            self, model: str, contents: list[str], config: Any = None
+            self,
+            model: str,  # noqa
+            contents: list[str],  # noqa
+            config: Any = None,  # noqa
         ) -> None:
             """
             raises a RuntimeError to simulate a 503 error response from the Gemini.
@@ -109,7 +118,7 @@ class FakeGenaiClient503:
             # so sieht es aus, wenn httpx / die API knallt
             raise RuntimeError("503 Service Unavailable (mock)")
 
-    def __init__(self, api_key: str | None = None) -> None:
+    def __init__(self, api_key: str | None = None) -> None:  # noqa
         """Mock Gemini client that simulates a 503 Service Unavailable error.
 
         This client is used for testing error handling and retry logic by always raising a `RuntimeError` when content generation is invoked.
@@ -132,14 +141,16 @@ def test_with_key_and_mock_url(monkeypatch: MonkeyPatch) -> None:
     """
 
     monkeypatch.setattr(
-        gemini_api.genai, "Client", lambda api_key=None: FakeGenaiClient()
+        gemini_api.genai,
+        "Client",
+        lambda api_key=None: FakeGenaiClient(),  # noqa
     )
 
     # mock Promptfactory
     monkeypatch.setattr(
         gemini_api,
         "PromptFactory",
-        lambda *args, **kwargs: object(),
+        lambda *_, **__: object(),
     )
 
     # mock find_valid_key(key_path, env_key_name) to just return KEY
@@ -165,13 +176,15 @@ def test_error_handling(monkeypatch: MonkeyPatch) -> None:
         monkeypatch: fixture to override requests.post and find_valid_key
     """
     monkeypatch.setattr(
-        gemini_api.genai, "Client", lambda api_key=None: FakeGenaiClientNoText()
+        gemini_api.genai,
+        "Client",
+        lambda api_key=None: FakeGenaiClientNoText(),  # noqa
     )
     # mock Promptfactory
     monkeypatch.setattr(
         gemini_api,
         "PromptFactory",
-        lambda *args, **kwargs: object(),
+        lambda *_, **__: object(),
     )
     monkeypatch.setenv("KEY", "KEY")
 
@@ -190,18 +203,20 @@ def test_service_unavailable_503(monkeypatch: MonkeyPatch) -> None:
         monkeypatch: fixture to override requests.post and find_valid_key
     """
     monkeypatch.setattr(
-        gemini_api.genai, "Client", lambda api_key=None: FakeGenaiClient503()
+        gemini_api.genai,
+        "Client",
+        lambda api_key=None: FakeGenaiClient503(),  # noqa
     )
     monkeypatch.setattr(
         GeminiLlmInstance,
         "find_valid_key",
-        lambda self, key: "KEY",
+        lambda _, __: "KEY",
     )
     # mock Promptfactory
     monkeypatch.setattr(
         gemini_api,
         "PromptFactory",
-        lambda *args, **kwargs: object(),
+        lambda *_, **__: object(),
     )
     support = GeminiLlmInstance("KEY", "template")
     was_exception_raised = False

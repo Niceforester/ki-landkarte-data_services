@@ -125,7 +125,7 @@ def main() -> None:
                 result = extract_from_crawlresult(crawl_result)
 
                 if not result:
-                    logging.warning(f"CrawlResult is empty")
+                    logging.warning("CrawlResult is empty")
                     return None
 
                 extractor_result_json = result.model_dump(mode="json")

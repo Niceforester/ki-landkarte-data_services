@@ -1,4 +1,3 @@
-import json
 from datetime import datetime
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -258,7 +257,7 @@ def test_extract_plaintext_bs4_fallback(monkeypatch: MonkeyPatch) -> None:
         None: Asserts that BeautifulSoup fallback works correctly.
     """
 
-    def raise_error(*args: Any, **kwargs: Any) -> None:
+    def raise_error(*_: Any) -> None:
         """
         function to raise ParserError in lxml.html.fromstring
         Return: None just assert extracted text is 'Fallback'
@@ -340,26 +339,3 @@ def test_does_contain_central_germany_zip() -> None:
 
     assert not invalid_zip
     assert not invalid_zip_longer
-
-
-def mock_crawlresult(tld: str = "example.com") -> str:
-    """
-    Creates a valid serialized CrawlResult object.
-    """
-    return json.dumps(
-        {
-            "tld": tld,
-            "pages": [
-                {
-                    "url": f"https://{tld}",
-                    "date": "2025-06-12T17:45:50",
-                    "content": "<html>Example</html>",
-                },
-                {
-                    "url": f"https://{tld}/about",
-                    "date": "2025-06-12T17:45:50",
-                    "content": "<html>About</html>",
-                },
-            ],
-        }
-    )

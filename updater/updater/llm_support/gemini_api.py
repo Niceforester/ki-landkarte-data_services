@@ -6,8 +6,8 @@ from datetime import datetime
 from typing import Any
 
 from dotenv import load_dotenv
-from google import genai  # type: ignore[import-untyped]
-from google.genai import types  # type: ignore[import-untyped]
+from google import genai
+from google.genai import types
 from shared.constants import GEMINI_ENV_KEY_NAME, GENAI_MODEL_NAME
 from typing_extensions import override
 
@@ -84,7 +84,7 @@ class GeminiLlmInstance(LLMInterface):
             self.logger.error("Failed to write to log file")
 
     @override
-    def query(self, prompt: str, temperature: float = 0.2) -> str | None:
+    def query(self, prompt: str) -> str | None:
         """
         send prompt to Google Gemini via the google-genai client
         Args:

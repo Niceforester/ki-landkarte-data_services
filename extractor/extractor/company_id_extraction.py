@@ -2,7 +2,7 @@ import logging
 import os
 
 import requests
-from fastapi import status  # type: ignore
+from fastapi import status
 from requests.exceptions import ConnectionError, HTTPError, RequestException, Timeout
 
 BASE_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000")

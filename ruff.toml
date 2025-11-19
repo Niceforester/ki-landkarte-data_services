@@ -3,7 +3,7 @@ select = [
     "D102", "D103", "D105", "D107",
     "FAST003",
     "I",
-    "F401", "F402", "F403",
+    "F",
     "ANN",
     "RUF",
     "PL",
@@ -12,6 +12,7 @@ select = [
 ignore = [
     "RUF012",
     "ANN401",
+    "RUF100"
 ]
 
 [lint.per-file-ignores]

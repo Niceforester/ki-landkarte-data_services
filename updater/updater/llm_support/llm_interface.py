@@ -23,7 +23,7 @@ class LLMInterface(ABC):
         self._usage_log: List[Dict[str, Any]] = []
 
     @abstractmethod
-    def query(self, prompt: str, temperature: float = 0.2) -> str | None:
+    def query(self, prompt: str) -> str | None:
         """
         send prompt to LLM and return response
         Args: prompt: task input for LLM
