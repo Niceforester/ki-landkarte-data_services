@@ -8,6 +8,7 @@ from enum import Enum
 from typing import Any, Dict, Mapping, MutableMapping, Type
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
 from shared.models.prompt import Prompt
 
 
