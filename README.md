@@ -86,7 +86,7 @@ Die Data Services benötigen bestimmte Secrets, welche dem Programm in einer `.e
 
 Die `.env`-Datei muss einen API-Key zu dem verwendeten LLM beinhalten. Dieser trägt den Namen `LLM_API_KEY`. Die `.env`-Datei muss wie folgt formatiert sein:
 
-```env
+```.env
 LLM_API_KEY=ABC12345
 ```
 

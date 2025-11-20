@@ -276,11 +276,6 @@ class FakeOpenAiClient:
 
         def create(
             self,
-            model: str,
-            messages: list[dict[str, str]],
-            max_completion_tokens: int | None = None,
-            temperature: float | None = None,
-            top_p: float | None = None,
         ) -> Any:
             """
             Returns a fake completion with text "Mock Answer".
@@ -346,21 +341,10 @@ class FakeOpenAiClientNoText:
 
         def create(
             self,
-            model: str,
-            messages: list[dict[str, str]],
-            max_completion_tokens: int | None = None,
-            temperature: float | None = None,
-            top_p: float | None = None,
         ) -> Any:
             """
             Return a fake completion with an empty message content.
 
-            Args:
-                model: model name
-                messages: chat messages for the model
-                max_completion_tokens: maximum number of tokens in the response
-                temperature: temperature for sampling
-                top_p: nucleus sampling parameter
             """
             return self.FakeCompletion()
 
@@ -390,22 +374,9 @@ class FakeOpenAiClientException:
     class FakeChatCompletions:
         def create(
             self,
-            model: str,
-            messages: list[dict[str, str]],
-            max_completion_tokens: int | None = None,
-            temperature: float | None = None,
-            top_p: float | None = None,
         ) -> Any:
             """
             raise a RuntimeError to simulate a backend failure.
-
-            Args:
-                model: model name
-                messages: chat messages for the model
-                max_completion_tokens: maximum number of tokens in the response
-                temperature: temperature for sampling
-                top_p: nucleus sampling parameter
-
             Raises:
                 RuntimeError: always raised to simulate a 5xx error.
             """
@@ -446,7 +417,7 @@ def test_mistral_with_key_and_mock_client(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setattr(
         mistral_api,
         "PromptFactory",
-        lambda *args, **kwargs: object(),
+        lambda *_, **__: object(),
     )
 
     # mock _find_valid_key(env_key_name) to just return KEY
@@ -479,7 +450,7 @@ def test_mistral_empty_response(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setattr(
         mistral_api,
         "PromptFactory",
-        lambda *args, **kwargs: object(),
+        lambda *_, **__: object(),
     )
     monkeypatch.setenv("KEY", "KEY")
 
@@ -516,7 +487,7 @@ def test_mistral_service_unavailable(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setattr(
         mistral_api,
         "PromptFactory",
-        lambda *args, **kwargs: object(),
+        lambda *_, **__: object(),
     )
 
     support = MistralLlmInstance("KEY", "template")
