@@ -339,14 +339,20 @@ class FakeOpenAiClientNoText:
 
         def create(
             self,
-            _model: str,  # noqa
-            _messages: list[dict[str, str]],
-            _max_completion_tokens: int | None = None,
-            _temperature: float | None = None,
-            _top_p: float | None = None,
+            model: str,  # noqa
+            messages: list[dict[str, str]],  # noqa
+            max_completion_tokens: int | None = None,  # noqa
+            temperature: float | None = None,  # noqa
+            top_p: float | None = None,  # noqa
         ) -> Any:
             """
-            Return a fake completion with an empty message content.
+
+            Args:
+                model: name of model
+                messages: message content to be processed by the model.
+                max_completion_tokens: amount of tokens max to be generated.
+                temperature: degree of freedom
+                top_p: value between 0 and 1 that controls the diversity of the sampling.
             """
             return self.FakeCompletion()
 
