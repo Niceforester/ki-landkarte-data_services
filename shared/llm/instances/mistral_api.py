@@ -14,8 +14,8 @@ from shared.constants import (
     IONOS_ENV_KEY_NAME,
     IONOS_MODEL_NAME_ENV,
 )
-from shared.llm_support.llm_interface import LLMInterface
-from shared.llm_support.prompt_builder import PromptFactory
+from shared.llm.llm_interface import LLMInterface
+from shared.llm.prompt_builder import PromptFactory
 
 load_dotenv()
 
@@ -31,7 +31,7 @@ class MistralLlmInstance(LLMInterface):
     def __init__(
         self,
         env_key_name: str = IONOS_ENV_KEY_NAME,
-        template_dir: str = "shared/llm_support/templates",
+        template_dir: str = "shared/llm/templates",
     ) -> None:
         """
         Args:
@@ -166,6 +166,6 @@ class MistralLlmInstance(LLMInterface):
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    llm = MistralLlmInstance(IONOS_ENV_KEY_NAME, "templates")
+    llm = MistralLlmInstance(IONOS_ENV_KEY_NAME, "../templates")
     answer = llm.query("schreibe ein Haiku über Monsterschnecken")
     print("Response:", answer)

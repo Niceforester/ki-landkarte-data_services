@@ -84,7 +84,7 @@ Die Data Services benötigen bestimmte Secrets, welche dem Programm in einer `.e
 └── ...
 ```
 
-Die `.env`-Datei muss einen API-Key zu Gemini 2.5 Flash beinhalten. Dieser trägt den Namen `GEMINI_API_KEY`. Die `.env`-Datei muss wie folgt formatiert sein:
+Die `.env`-Datei muss einen API-Key zu dem verwendeten LLM beinhalten. Dieser trägt den Namen `LLM_API_KEY`. Die `.env`-Datei muss wie folgt formatiert sein:
 
 ```env
 LLM_API_KEY=ABC12345

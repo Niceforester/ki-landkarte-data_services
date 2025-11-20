@@ -4,9 +4,9 @@ from typing import Any
 
 from pytest import MonkeyPatch
 from shared.constants import GEMINI_ENV_KEY_NAME, IONOS_ENV_KEY_NAME
-from shared.llm_support import gemini_api, mistral_api
-from shared.llm_support.gemini_api import GeminiLlmInstance
-from shared.llm_support.mistral_api import MistralLlmInstance
+from shared.llm.instances import gemini_api, mistral_api
+from shared.llm.instances.gemini_api import GeminiLlmInstance
+from shared.llm.instances.mistral_api import MistralLlmInstance
 
 os.environ.setdefault(IONOS_ENV_KEY_NAME, "dummy")
 os.environ.setdefault(GEMINI_ENV_KEY_NAME, "dummy")

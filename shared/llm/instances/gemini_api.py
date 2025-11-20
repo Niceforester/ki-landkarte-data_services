@@ -11,8 +11,8 @@ from google.genai import types  # type: ignore[import-untyped]
 from typing_extensions import override
 
 from shared.constants import GEMINI_ENV_KEY_NAME, GENAI_MODEL_NAME
-from shared.llm_support.llm_interface import LLMInterface
-from shared.llm_support.prompt_builder import PromptFactory
+from shared.llm.llm_interface import LLMInterface
+from shared.llm.prompt_builder import PromptFactory
 
 # use dotenv to find .env file
 load_dotenv()

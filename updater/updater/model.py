@@ -2,10 +2,10 @@ import logging
 import re
 from datetime import datetime
 
-from shared.llm_support.llm_interface import LLMInterface
-from shared.llm_support.mistral_api import MistralLlmInstance
-from shared.llm_support.page_selection import PagePicker, UrlClassifierStrategy
-from shared.llm_support.prompt_builder import PromptFactory
+from shared.llm.instances.mistral_api import MistralLlmInstance
+from shared.llm.llm_interface import LLMInterface
+from shared.llm.page_selection import PagePicker, UrlClassifierStrategy
+from shared.llm.prompt_builder import PromptFactory
 from shared.models.extractor_result import ExtractorResult
 from shared.models.llm_task import LLMTask
 from shared.models.updater_result import UpdaterResult
