@@ -274,9 +274,7 @@ class FakeOpenAiClient:
                 """
                 self.choices = [self.Choice()]
 
-        def create(
-            self,
-        ) -> Any:
+        def create(self, *_: Any, **__: Any) -> Any:
             """
             Returns a fake completion with text "Mock Answer".
 
@@ -341,10 +339,14 @@ class FakeOpenAiClientNoText:
 
         def create(
             self,
+            _model: str,  # noqa
+            _messages: list[dict[str, str]],
+            _max_completion_tokens: int | None = None,
+            _temperature: float | None = None,
+            _top_p: float | None = None,
         ) -> Any:
             """
             Return a fake completion with an empty message content.
-
             """
             return self.FakeCompletion()
 
@@ -372,9 +374,7 @@ class FakeOpenAiClientException:
     """
 
     class FakeChatCompletions:
-        def create(
-            self,
-        ) -> Any:
+        def create(self, *_: Any, **__: Any) -> Any:
             """
             raise a RuntimeError to simulate a backend failure.
             Raises:
