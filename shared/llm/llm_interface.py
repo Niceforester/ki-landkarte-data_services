@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Any, Dict, List
 
-from shared.llm_support.prompt_builder import PromptFactory
+from shared.llm.prompt_builder import PromptFactory
 
 
 class LLMInterface(ABC):
