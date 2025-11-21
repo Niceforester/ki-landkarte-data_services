@@ -28,11 +28,11 @@ class PromptBuilder(ABC):
     ) -> PromptBuilder:
         """
         Add a few-shot example.
-
         Args:
             input_example: Example input.
             output_example: Example output (snake_case).
-        Returns: assign context to self
+        Returns:
+            assign context to self
         """
         self._context["example"] = {
             "input": input_example,
@@ -43,10 +43,10 @@ class PromptBuilder(ABC):
     def add_payload(self, payload: str) -> PromptBuilder:  # noqa
         """
         Set the concrete payload to process.
-
         Args:
             payload: Raw input that the LLM should handle.
-        Returns: assign payload to self
+        Returns:
+            assign payload to self
         """
         self._context["payload"] = payload
         return self
@@ -57,7 +57,8 @@ class PromptBuilder(ABC):
 
         Args:
             schema: Mapping of field → description / datatype.
-        Returns: assign schema to self
+        Returns:
+             assign schema to self
         """
         self._context["schema"] = json.dumps(schema, indent=2)
         return self
@@ -65,8 +66,10 @@ class PromptBuilder(ABC):
     def build(self) -> Prompt:
         """
         Build a ` Prompt ` instance.
-        Returns: Prompt instance with the built template
-        Raises ValueError: if required context keys are missing
+        Returns:
+            Prompt instance with the built template
+        Raises ValueError:
+            if required context keys are missing
         """
         template = self._env.get_template(self._get_template_name())
         missing = [k for k in self.required_context() if k not in self._context]
@@ -77,7 +80,8 @@ class PromptBuilder(ABC):
     def _get_template_name(self) -> str:
         """
         Select the template
-        Return str: template name
+        Returns:
+            template name
         """
         base_name = self.template_name()
         self._env.get_template(base_name)
@@ -87,15 +91,18 @@ class PromptBuilder(ABC):
     def template_name(self) -> str:
         """
         Return the base Jinja template filename
-        Returns: raise error if not implemented in child class
+        Returns:
+            raise error if not implemented in child class
         """
         raise NotImplementedError
 
     @abstractmethod
     def required_context(self) -> tuple[str, ...]:
         """
-        Returns: the tuple of required context keys.
-        Raises NotImplementedError error if not implemented in a child class
+        Returns:
+            the tuple of required context keys.
+        Raises:
+             NotImplementedError error if not implemented in a child class
         """
         raise NotImplementedError
 
@@ -108,14 +115,16 @@ class JsonExtractionPromptBuilder(PromptBuilder):
     def template_name(self) -> str:
         """
         Return the template
-        Returns str: explicit template name task.j2
+        Returns:
+            explicit template name task.j2
         """
         return "json_extraction.j2"
 
     def required_context(self) -> tuple[str, ...]:
         """
         Return the required context keys for Json Extraktion task. Example Schema and Payload
-        Returns: Schema and Payload as tuple
+        Returns:
+            Schema and Payload as tuple
         """
         return ("schema", "payload")
 
@@ -128,14 +137,16 @@ class UrlClassificationPromptBuilder(PromptBuilder):
     def template_name(self) -> str:
         """
         Return the template
-        Returns str: explicit template name task.j2
+        Returns:
+             explicit template name task.j2
         """
         return "url_classification.j2"
 
     def required_context(self) -> tuple[str, ...]:
         """
         Return the required context keys for Json URL classification task. Example Schema and Payload
-        Returns: Schema and Payload as tuple
+        Returns:
+            Schema and Payload as tuple
         """
         return ("schema", "payload")
 
@@ -148,14 +159,16 @@ class ValidationPromptBuilder(PromptBuilder):
     def template_name(self) -> str:
         """
         Return the template
-        Returns str: explicit template name task.j2
+        Returns:
+             explicit template name task.j2
         """
         return "validation.j2"
 
     def required_context(self) -> tuple[str, ...]:
         """
         Return the required context keys for content validation task Example Schema and Payload
-        Returns: Schema and Payload as tuple
+        Returns:
+            Schema and Payload as tuple
         """
         return ("payload", "regex_result")
 
@@ -168,14 +181,16 @@ class DescriptionPromptBuilder(PromptBuilder):
     def template_name(self) -> str:
         """
         Return the template
-        Returns str: explicit template name task.j2
+        Returns:
+            explicit template name task.j2
         """
         return "description_long.j2"
 
     def required_context(self) -> tuple[str, ...]:
         """
         Return the required context keys for content description Example Schema and Payload
-        Returns: Schema and Payload as tuple
+        Returns:
+            Schema and Payload as tuple
         """
         return "schema", "payload", "example"
 
@@ -188,14 +203,16 @@ class DescriptionShortPromptBuilder(PromptBuilder):
     def template_name(self) -> str:
         """
         Return the template
-        Returns str: explicit template name task.j2
+        Returns:
+             explicit template name task.j2
         """
         return "description_short.j2"
 
     def required_context(self) -> tuple[str, ...]:
         """
         Return the required context keys for content description task Example Schema and Payload
-        Returns: Schema and Payload as tuple
+        Returns:
+             Schema and Payload as tuple
         """
         return ("schema", "payload", "example")
 

@@ -63,11 +63,14 @@ class MistralLlmInstance(LLMInterface):
         self.prompt_factory = PromptFactory(template_dir)
 
     def _find_valid_key(self, env_key_name: str) -> str:
-        """
-        find a valid Kupper  API key in .env file
+        """Find a valid Kupper API key in the environment.
+
         Args:
-            env_key_name str: name of key in .env to find
-        Returns str: key if found else exit program with error message
+            env_key_name: Name of the environment variable to read.
+
+        Returns:
+            The API key as a string.
+            key if found else exit program with error message
         """
         api_key = os.getenv(env_key_name)
         if api_key:
@@ -79,8 +82,9 @@ class MistralLlmInstance(LLMInterface):
     def log_llm_usage(self, tokens: int, valid: bool) -> None:
         """
         log usage of Gemini in the usage log for cost and request tracking
-        Args: tokens: length of response
-              valid: true if response is valid
+        Args:
+            tokens: length of response
+                  valid: true if response is valid
         """
         entry = {
             "time": datetime.now().isoformat(timespec="seconds"),
@@ -148,7 +152,8 @@ class MistralLlmInstance(LLMInterface):
             task: task to decide which template to use.
              **prompt_args: keys for the builders,
              for example (schema, payload, example summary
-        Returns: Mistral Answer string
+        Returns:
+            Mistral Answer string
         """
         prompt_obj = self.prompt_factory.create_prompt(task, **prompt_args)
         rendered = prompt_obj.render()

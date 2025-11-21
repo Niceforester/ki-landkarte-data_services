@@ -25,8 +25,8 @@ def create_updater_result(
     Create a complete UpdaterResult dictionary from an ExtractorResult.
 
     Args:
-    extractor_result dict: ExtractorResult for website
-    llm: LLMInterface for query building and model interaction.
+        extractor_result dict: ExtractorResult for website
+        llm: LLMInterface for query building and model interaction.
 
     Returns:
         UpdaterResult: A populated `UpdaterResult` model containing validated
