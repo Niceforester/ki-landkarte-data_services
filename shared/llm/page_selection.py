@@ -69,7 +69,8 @@ class PagePicker:
         """
         pick pages sorted by composite score.
         Args:
-            pages from ExtractorResult, task TaskSpec task TaskSpec: task specifications
+            pages: pages from ExtractorResult task TaskSpec
+            task: task specifications
         Returns:
                     selected pages for extraction
         """

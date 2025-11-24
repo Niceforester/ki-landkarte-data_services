@@ -5,13 +5,18 @@ import logging
 import os
 from json import JSONDecodeError
 
+from pydantic import Json
+from shared.llm.instances.mistral_api import MistralLlmInstance
+from shared.llm.prompt_builder import PromptFactory
 from shared.models.crawl_results import CrawlResult
 from shared.models.extractor_result import ExtractorResult
 from shared.models.reference_object import ReferenceObject
+from shared.models.relevance_result import RelevanceResult
 from shared.services.api_connection import (
     delete_crawl_result,
     get_crawl_result,
     post_extractor_result,
+    post_to_blacklist,
 )
 from shared.services.data_service_logger import setup_logger
 from shared.services.rabbitmq_ds import run_worker_loop
@@ -20,6 +25,8 @@ from .data_extraction import extract_from_crawlresult
 
 EXTRACTOR_INPUT = "EXTRACTOR_INPUT_QUEUE"
 EXTRACTOR_OUTPUT = "EXTRACTOR_OUTPUT_QUEUE"
+
+LLMDECISIONTHRESHOLD = 0.85
 
 
 async def extractor_worker_function(input_str: str) -> str:
@@ -77,7 +84,8 @@ async def extractor_worker_function(input_str: str) -> str:
                 logging.error(f"Failed to delete CrawlResult: {e}")
 
 
-def main() -> None:
+# todo Linterbedingugen für Main erfüllen
+def main() -> None:  # noqa: PLR0912, PLR0915
     """Main entry point for the extractor service.
 
     This function either:
@@ -112,23 +120,46 @@ def main() -> None:
     setup_logger()
 
     logging.info("Extractor service started")
-
     if args.file is not None:
         try:
             with open(args.file, "r", encoding="utf-8") as f:
-                data = f.read()
-            crawl_result: CrawlResult = CrawlResult.model_validate_json(data)
+                parsed = json.load(f)
+            if isinstance(parsed, list):
+                crawl_results = [CrawlResult.model_validate(item) for item in parsed]
+            else:
+                crawl_results = [CrawlResult.model_validate(parsed)]
 
-            # only extract if crawl_result is a valid json
-            if crawl_result:
-                logging.info("Starting extraction process...")
+            all_results: list[ExtractorResult] = []
+
+            for crawl_result in crawl_results:
+                logging.info(
+                    f"Starting extraction process for CrawlResult with TLD {crawl_result.tld}..."
+                )
                 result = extract_from_crawlresult(crawl_result)
 
                 if not result:
-                    logging.warning("CrawlResult is empty")
-                    return None
+                    logging.warning(
+                        f"CrawlResult for TLD {crawl_result.tld} produced no ExtractorResult"
+                    )
+                    continue
 
+                all_results.append(result)
+
+            if not all_results:
+                logging.warning("No ExtractorResults were created")
+                return None
+
+            for result in all_results:
+                relevant_company = False
                 extractor_result_json = result.model_dump(mode="json")
+                company_relevancy_result = score_company_relevance(
+                    extractor_result_json
+                )
+                if company_relevancy_result.relevance_score > LLMDECISIONTHRESHOLD:
+                    relevant_company = True
+                    logging.info("Company is relevant for the project")
+                else:
+                    logging.info("Company is not relevant for the project")
                 logging.info(
                     f"Extraction succeeded for CrawlResult with TLD {crawl_result.tld}"
                 )
@@ -142,13 +173,20 @@ def main() -> None:
                     json.dump(extractor_result_json, f, indent=2, ensure_ascii=False)
 
                 if args.use_api:
-                    logging.info("Uploading extractor results to API...")
-                    reference_object: ReferenceObject = asyncio.run(
-                        post_extractor_result(result)
-                    )
-                    logging.info(
-                        f"Collected and posted reference to API: {reference_object}"
-                    )
+                    if relevant_company:
+                        logging.info("Uploading extractor results to API...")
+                        reference_object: ReferenceObject = asyncio.run(
+                            post_extractor_result(result)
+                        )
+                        logging.info(
+                            f"Collected and posted reference to API: {reference_object}"
+                        )
+                    else:
+                        logging.info("Uploading Url to Blacklist...")
+                        reference_object = asyncio.run(post_to_blacklist(result))
+                        logging.info(
+                            f"Collected and posted reference url to Blacklist: {reference_object}"
+                        )
 
                 logging.info(f"Extraction succeeded for {target_file}")
         except JSONDecodeError as e:
@@ -163,6 +201,34 @@ def main() -> None:
                 EXTRACTOR_INPUT, EXTRACTOR_OUTPUT, extractor_worker_function
             )
         )
+
+
+def score_company_relevance(extractorResult: Json) -> RelevanceResult:
+    """ "
+    Use a LLM to score the company on its AI competences.
+    Args:
+        extractorResult: ExtractorResult object
+    Returns:
+        llm_response: float between 0 and 1, 1 being highly relevant in the context of the project
+    """
+    llm_support = MistralLlmInstance()
+    llm_response = llm_support.build_query(
+        task=PromptFactory.Task.RELEVANCE_SCORING,
+        payload=extractorResult,
+        schema={
+            "is_ai_relevant": "boolean true/false",
+            "relevance_score": "float  0.0 bis 1.0",
+        },
+    )
+    llm_response = json.loads(llm_response)
+    is_ai_relevant: bool = bool(llm_response.get("is_ai_relevant"))
+    relevance_score: float = float(llm_response.get("relevance_score"))
+    result = RelevanceResult(
+        is_ai_relevant=bool(is_ai_relevant), relevance_score=relevance_score
+    )
+    print(relevance_score, is_ai_relevant)
+    # return RelevanceResult(is_ai_relevant=bool(is_ai_relevant), relevance_score=0.95)
+    return result
 
 
 if __name__ == "__main__":

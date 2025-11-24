@@ -2,6 +2,8 @@ import logging
 import os
 
 import requests
+
+# from pydantic import Json
 from requests.exceptions import ConnectionError, Timeout
 
 from shared.models.crawl_results import CrawlResult
@@ -113,3 +115,39 @@ async def post_updater_result(updater_result: UpdaterResult) -> ReferenceObject:
     except ConnectionError as e:
         logging.error(f"Network error contacting {url}: {e}")
         raise e
+
+
+async def post_to_blacklist(extractor_result: ExtractorResult) -> ReferenceObject:
+    """Posts an ExtractorResult to the backend into a specific List depending on the classification as relevant or not relevant
+    Args:
+        extractor_result: ExtractorResult to be posted
+    """
+    url: str = f"{BASE_URL}/data/blacklist"
+    try:
+        res = requests.post(
+            url, extractor_result.model_dump().get("url", ""), timeout=TIMEOUT
+        )
+        res.raise_for_status()
+        reference_object: ReferenceObject = ReferenceObject.model_validate(res.json())
+        return reference_object
+    except Timeout as e:
+        logging.error(f"Network error contacting {url}: {e}")
+        raise e
+    except ConnectionError as e:
+        logging.error(f"Network error contacting {url}: {e}")
+        raise e
+
+
+# async def get_blacklisted_companys() -> Json:
+# """Fetches the List of irrelevant Companies from the backend"""
+#  url: str = f"{BASE_URL}/data/blacklist"
+#  try:
+#     res = requests.get(url, timeout=TIMEOUT)
+#     res.raise_for_status()
+#     return res.json()
+#  except Timeout as e:
+#      logging.error(f"Network error contacting {url}: {e}")
+#      raise e
+#  except ConnectionError as e:
+#      logging.error(f"Network error contacting {url}: {e}")
+#       raise e

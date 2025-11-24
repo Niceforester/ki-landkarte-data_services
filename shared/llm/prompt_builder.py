@@ -17,7 +17,7 @@ class PromptBuilder(ABC):
         """Loads a Jinja template and fills it with context variables.
 
         Args:
-            env (Environment): A Jinja2 environment used to load and render templates.
+            env: A Jinja2 environment used to load and render templates.
         """
         self._env: Environment = env
         self._context: MutableMapping[str, Any] = {}
@@ -217,6 +217,28 @@ class DescriptionShortPromptBuilder(PromptBuilder):
         return ("schema", "payload", "example")
 
 
+class CompanyRelevanceScoring(PromptBuilder):
+    """
+    Builder for relevance scoring of company ai competences.
+    """
+
+    def template_name(self) -> str:
+        """
+        Return the template name
+        Returns:
+            explicit template name relevance_scoring.j2
+        """
+        return "relevance_scoring.j2"
+
+    def required_context(self) -> tuple[str, ...]:
+        """
+        Return the required context keys for scoring Task Example Schema and Payload
+        Returns:
+            Schema and Payload as tuple
+        """
+        return ("schema", "payload")
+
+
 class PromptFactory:
     """
     Create the appropriate builder/prompt for a given task name.
@@ -228,6 +250,7 @@ class PromptFactory:
         VALIDATION = "validation"
         DESCRIPTION_LONG = "description_long"
         DESCRIPTION_SHORT = "description_short"
+        RELEVANCE_SCORING = "relevance_scoring"
 
     # task's for which the llm has a pre-build prompt
     _TASK_REGISTRY: Dict[Task, Type[PromptBuilder]] = {
@@ -236,6 +259,7 @@ class PromptFactory:
         Task.VALIDATION: ValidationPromptBuilder,
         Task.DESCRIPTION_LONG: DescriptionPromptBuilder,
         Task.DESCRIPTION_SHORT: DescriptionShortPromptBuilder,
+        Task.RELEVANCE_SCORING: CompanyRelevanceScoring,
     }
 
     def __init__(self, template_dir: str) -> None:
@@ -271,7 +295,6 @@ class PromptFactory:
     def create_prompt(self, task: Task, **context: Any) -> Prompt:
         """
         Build the prompt in a single function call.
-
         Args:
             task: task to decide which template to use.
             **context: Context arguments picked by the chosen builder.
