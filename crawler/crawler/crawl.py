@@ -4,7 +4,7 @@ from typing import List
 from shared.models.crawl_request import CrawlRequest
 from shared.models.crawl_results import CrawlResult
 
-from crawler.crawler.visit_web import find_links, get_html, validate
+from crawler.crawler.visit_web import find_links, get_html, robots_cache, validate
 
 
 def crawl(request: CrawlRequest) -> List[CrawlResult]:
@@ -72,4 +72,7 @@ def crawl(request: CrawlRequest) -> List[CrawlResult]:
             crawl_results_list.append(new_crawl)
         else:
             logging.warning("The content for " + top_url + " is empty")
+
+        robots_cache.clear()
+
     return crawl_results_list

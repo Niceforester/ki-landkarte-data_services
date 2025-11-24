@@ -10,7 +10,14 @@ from shared.models.crawl_results import CrawlResult
 from shared.models.page import Page
 
 from crawler.crawler.crawl import crawl
-from crawler.crawler.visit_web import find_links, get_html, validate
+from crawler.crawler.visit_web import (
+    allowed_by_meta,
+    allowed_by_robots,
+    find_links,
+    get_html,
+    robots_cache,
+    validate,
+)
 
 
 def mock_response(url: str, *_: Any, **__: Any) -> MagicMock:
@@ -248,3 +255,90 @@ def test_find_links() -> None:
     assert "https://www.example.com/impressum" in urls
     assert "https://www.example.com/news" in urls
     assert "invalid" in urls
+
+
+def mock_response_robots(*_: Any, **__: Any) -> MagicMock:
+    """Gives a Mock robots.txt response
+
+    Returns:
+          MagicMock robots.txt response
+    """
+
+    mock_resp = MagicMock()
+    mock_resp.text = (
+        "User-agent: *\nDisallow: /private\n"
+        """User-agent: "Mitteldeutsche-KI-Landkarte" \nAllow: /about"""
+    )
+    mock_resp.status_code = 200
+    return mock_resp
+
+
+@patch("crawler.crawler.visit_web.requests.get")
+def test_allowed_by_robots(mock_get: MagicMock, caplog: LogCaptureFixture) -> None:
+    """Tests that `allowed_by_robots` correctly evaluates URLs based on a mocked robots.txt response.
+
+    Args:
+        mock_get: A mock override of the GET request.
+        caplog: A LogCaptureFixture instance
+
+    Returns:
+          None
+    """
+    mock_get.side_effect = mock_response_robots
+    allowed_url: str = "https://www.example.com/about"
+    result = allowed_by_robots(allowed_url)
+    assert isinstance(result, bool)
+    assert result is True
+    assert robots_cache["https://www.example.com"] is not None
+
+    forbidden_url: str = "https://www.example.com/private"
+    result = allowed_by_robots(forbidden_url)
+    assert result is False
+
+    mock_get.assert_called_once_with(
+        "https://www.example.com/robots.txt",
+        timeout=5,
+        verify=False,
+        headers={"User-Agent": "Mitteldeutsche-KI-Landkarte"},
+    )
+
+
+def test_allowed_by_meta() -> None:
+    """Tests that `allowed_by_meat` correctly evaluates URLs.
+
+    Returns:
+          None
+    """
+    nofollow = "nofollow"
+    noindex = "noindex"
+    page_not_allowed = Page(
+        url="https://www.example.com",
+        date=datetime(2001, 2, 3, 4, 5, 6),
+        content="""<html><head><meta name="robots" content="noindex,nofollow" /></head><body>Mock content</body></html>""",
+    )
+    result = allowed_by_meta(page_not_allowed, nofollow)
+    assert isinstance(result, bool)
+    assert result is False
+    result = allowed_by_meta(page_not_allowed, noindex)
+    assert result is False
+
+    page_no_meta = Page(
+        url="https://www.example.com",
+        date=datetime(2001, 2, 3, 4, 5, 6),
+        content="""<html><head></head><body>Mock content</body></html>""",
+    )
+    result = allowed_by_meta(page_no_meta, nofollow)
+    assert result is True
+
+    page_allowed = Page(
+        url="https://www.example.com",
+        date=datetime(2001, 2, 3, 4, 5, 6),
+        content="""<html><head><meta name="robots" content="all" /></head><body>Mock content</body></html>""",
+    )
+    result = allowed_by_meta(page_allowed, nofollow)
+    assert result is True
+    result = allowed_by_meta(page_allowed, noindex)
+    assert result is True
+
+    no_result = allowed_by_meta(page_allowed, "nomeaning")
+    assert no_result is None
