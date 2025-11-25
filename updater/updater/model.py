@@ -1,9 +1,11 @@
 import logging
-import os
 import re
 from datetime import datetime
 
-from shared.constants import GEMINI_ENV_KEY_NAME
+from shared.llm.instances.mistral_api import MistralLlmInstance
+from shared.llm.llm_interface import LLMInterface
+from shared.llm.page_selection import PagePicker, UrlClassifierStrategy
+from shared.llm.prompt_builder import PromptFactory
 from shared.models.extractor_result import ExtractorResult
 from shared.models.llm_task import LLMTask
 from shared.models.updater_result import UpdaterResult
@@ -13,10 +15,6 @@ from updater.updater.contactextraction.contact_extraction import ContactExtracto
 from updater.updater.contactextraction.contact_extraction_utility import (
     extract_company_name,
 )
-from updater.updater.llm_support.gemini_api import GeminiLlmInstance
-from updater.updater.llm_support.llm_interface import LLMInterface
-from updater.updater.llm_support.page_selection import PagePicker, UrlClassifierStrategy
-from updater.updater.llm_support.prompt_builder import PromptFactory
 from updater.updater.url_classification_methods import URLClassifier
 
 
@@ -27,8 +25,8 @@ def create_updater_result(
     Create a complete UpdaterResult dictionary from an ExtractorResult.
 
     Args:
-    extractor_result dict: ExtractorResult for website
-    llm: LLMInterface for query building and model interaction.
+        extractor_result dict: ExtractorResult for website
+        llm: LLMInterface for query building and model interaction.
 
     Returns:
         UpdaterResult: A populated `UpdaterResult` model containing validated
@@ -77,6 +75,7 @@ def create_updater_result(
     # Page-Modelle to Dicts
     page_dicts = [p.model_dump() for p in pages]
 
+    llm_instance = MistralLlmInstance()
     # create payload for description
     desc_pages = page_picker.pick(page_dicts, description_spec)
 
@@ -111,7 +110,7 @@ def create_updater_result(
         logo="",
         name=company_name,
         tags=[],
-        description_long=llm.build_query(
+        description_long=llm_instance.build_query(
             task=PromptFactory.Task.DESCRIPTION_LONG,
             payload=llm_payload,
             schema={"summary": "string"},
@@ -123,7 +122,7 @@ def create_updater_result(
             },
         )
         or "",
-        description_short=llm.build_query(
+        description_short=llm_instance.build_query(
             task=PromptFactory.Task.DESCRIPTION_SHORT,
             payload=llm_payload,
             schema={"summary": "string"},
@@ -218,15 +217,9 @@ def update(extractor_result: ExtractorResult) -> UpdaterResult:
         raise Exception("Validation failed.")
 
     # Create UpdaterResult
-    template_dir = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "llm_support", "templates"
-    )
 
-    # one instance of gemini
-    gemini = GeminiLlmInstance(
-        env_key_name=GEMINI_ENV_KEY_NAME,
-        template_dir=template_dir,
+    updater_result: UpdaterResult = create_updater_result(
+        extractor_result, llm=MistralLlmInstance()
     )
-    updater_result: UpdaterResult = create_updater_result(extractor_result, gemini)
     logging.info("UpdaterResult successfully created")
     return updater_result

@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import Dict, Protocol
 
 from shared.models.llm_task import LLMTask
-
 from updater.updater.url_classification_methods import URLClassifier
 
 Page = Dict[str, str]
@@ -21,7 +20,8 @@ class SelectorStrategy(Protocol):
             page: page to score
             task: task specifications
 
-        Returns: float: score
+        Returns:
+            float: score
         """
         ...
 
@@ -40,7 +40,8 @@ class UrlClassifierStrategy(SelectorStrategy):
             page: page to score
             task: task specifications
 
-        Returns: float: score
+        Returns:
+            float: score
         """
         label = self.url_classifier.classify_url_all_methods(page)
         # required_keywords is more important than optional_keywords
@@ -66,10 +67,11 @@ class PagePicker:
 
     def pick(self, pages: list[Page], task: LLMTask) -> list[Page]:
         """
-        Return pages sorted by composite score.
-        Args: pages list[dict]: pages from ExtractorResult, task TaskSpec
-              task TaskSpec: task specifications
-        Returns list[dict]: selected pages for extraction
+        pick pages sorted by composite score.
+        Args:
+            pages from ExtractorResult, task TaskSpec task TaskSpec: task specifications
+        Returns:
+                    selected pages for extraction
         """
         scored = []
         for p in pages:

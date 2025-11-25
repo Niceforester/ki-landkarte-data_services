@@ -72,7 +72,7 @@ Anschließend kann die Eingabe eines ReferenceObjects eines Extractor Results ü
 Das Resultat wird in der Datenbank gespeichert und die passende ID auf der `UPDATER_OUTPUT`-Queue veröffentlicht.
 
 ## LLM-Hinweise
-Der Updater verwendet das Gemini 2.5 Flash-Modell. Der API-Key muss wie in der [Haupt-README](../README.md) beschrieben in einer `.env`-Datei hinterlegt werden.
+Der Updater verwendet eine `Mistral-Nemo-Instruct-2407`-Instanz. Der API-Key muss wie in der [Haupt-README](../README.md) beschrieben in einer `.env`-Datei hinterlegt werden.
 
 ### Gemini Response-Codes
 Sollte Gemini keine Daten zurückgeben, wird einer der folgenden Statuscodes ausgegeben.

@@ -6,13 +6,19 @@ from datetime import datetime
 from typing import Any
 
 from dotenv import load_dotenv
-from google import genai
-from google.genai import types
-from shared.constants import GEMINI_ENV_KEY_NAME, GENAI_MODEL_NAME
+from google import genai  # type: ignore[import-untyped]
+from google.genai import types  # type: ignore[import-untyped]
 from typing_extensions import override
 
-from updater.updater.llm_support.llm_interface import LLMInterface
-from updater.updater.llm_support.prompt_builder import PromptFactory
+from shared.constants import (
+    GEMINI_ENV_KEY_NAME,
+    GENAI_MODEL_NAME,
+    GERMAN_REINFORCEMENT_PROMPT,
+    LLM_LOG_FILE,
+    LLM_TEMPLATE_PATH,
+)
+from shared.llm.llm_interface import LLMInterface
+from shared.llm.prompt_builder import PromptFactory
 
 # use dotenv to find .env file
 load_dotenv()
@@ -25,11 +31,11 @@ class GeminiLlmInstance(LLMInterface):
     implementation of LLMInterface for Google Gemini 2.5 Flash API
     """
 
-    # enforce response in german
-    __GERMAN_REINFORCEMENT_PROMPT = "ausschließlich auf deutsch antworten"
     GEMINI_API_KEY: str | None
 
-    def __init__(self, env_key_name: str, template_dir: str = "templates") -> None:
+    def __init__(
+        self, env_key_name: str, template_dir: str = LLM_TEMPLATE_PATH
+    ) -> None:
         """
         Args:
               env_key_name: name of key in .env to find
@@ -66,7 +72,6 @@ class GeminiLlmInstance(LLMInterface):
         log usage of Gemini in the usage log for cost and request tracking
         Args: tokens: length of response
               valid: true if response is valid
-        Returns: key if found else None
         """
         entry = {
             "time": datetime.now().isoformat(timespec="seconds"),
@@ -76,7 +81,7 @@ class GeminiLlmInstance(LLMInterface):
         # save log
         try:
             log_file = os.path.join(
-                os.path.dirname(os.path.abspath(__file__)), "llm_log.json"
+                os.path.dirname(os.path.abspath(__file__)), LLM_LOG_FILE
             )
             with open(log_file, "a") as write:
                 write.write(json.dumps(entry) + "\n")
@@ -84,7 +89,7 @@ class GeminiLlmInstance(LLMInterface):
             self.logger.error("Failed to write to log file")
 
     @override
-    def query(self, prompt: str) -> str | None:
+    def query(self, prompt: str, temperature: float = 0.2) -> str | None:
         """
         send prompt to Google Gemini via the google-genai client
         Args:
@@ -126,7 +131,7 @@ class GeminiLlmInstance(LLMInterface):
         """
         prompt_obj = self.prompt_factory.create_prompt(task, **prompt_args)
         # prompts gemini with a rendered jinja file
-        return self.query(self.__GERMAN_REINFORCEMENT_PROMPT + prompt_obj.render())
+        return self.query(GERMAN_REINFORCEMENT_PROMPT + prompt_obj.render())
 
     def __del__(self) -> None:
         """
@@ -139,9 +144,7 @@ class GeminiLlmInstance(LLMInterface):
 if __name__ == "__main__":
     try:
         # Test
-        gemini = GeminiLlmInstance(
-            GEMINI_ENV_KEY_NAME,
-        )
+        gemini = GeminiLlmInstance(GEMINI_ENV_KEY_NAME, "../templates")
 
         result = gemini.query("Why should humans surrender to machines")
         logging.info(f"Response: {result}")
