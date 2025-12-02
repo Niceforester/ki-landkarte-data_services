@@ -3,10 +3,29 @@
 Dem Crawler wird eine JSON-formatierte Liste an URLs übergeben.
 Die Struktur der Datei folgt dabei diesem Schema:
 
+## Datenstrukturen
+
+**Eingabe:**
+- `CrawlRequest`:
 ```json
 {
   "urls": [
     "str"
+  ]
+}
+```
+
+**Ausgabe:**
+- `CrawlResult`:
+```json
+{
+  "tld": "str",
+  "pages": [
+    {
+      "url": "str",
+      "date": "YYYY-MM-DDThh:mm:ss",
+      "content": "str"
+    }
   ]
 }
 ```

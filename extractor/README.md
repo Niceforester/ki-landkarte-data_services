@@ -2,6 +2,39 @@
 
 Dem Extractor wird eine JSON-Repräsentation einer [`CrawlResult`](https://gitlab.dit.htwk-leipzig.de/ki-landkarte/doc/-/blob/main/Implementierung/Architektur.adoc?ref_type=heads#user-content-crawlresult)s Datei oder ein ReferenceObject, der (in der Datenbank gespeicherten) Datei übergeben, welche vom Crawler erzeugt wird.
 
+## Datenstrukturen
+
+**Eingabe:**
+- `CrawlResult`:
+```json
+{
+  "tld": "str",
+  "pages": [
+    {
+      "url": "str",
+      "date": "YYYY-MM-DDThh:mm:ss",
+      "content": "str"
+    }
+  ]
+}
+```
+
+**Ausgabe:**
+- `ExtractorResult`:
+```json
+{
+  "cid": "str",
+  "tax_no": "str",
+  "pages": [
+    {
+      "url": "str",
+      "date": "YYYY-MM-DDThh:mm:ss",
+      "content": "str"
+    }
+  ]
+}
+```
+
 Der Service kann über die folgenden Varianten verwendet werden:
 
 1. Übergabe einer Datei und Ausgabe des Resultats in der Konsole

@@ -2,6 +2,76 @@
 
 Dem Updater wird eine JSON-Repräsentation eines [`ExtractorResult`](https://gitlab.dit.htwk-leipzig.de/ki-landkarte/doc/-/blob/main/Implementierung/Architektur.adoc?ref_type=heads#user-content-extractorresult)s oder ein ReferenceObject, der (in der Datenbank gespeicherten) Datei übergeben, welches vom Extractor erstellt wird.
 
+## Datenstrukturen
+
+**Eingabe:**
+- `ExtractorResult`:
+```json
+{
+  "cid": "str",
+  "tax_no": "str",
+  "pages": [
+    {
+      "url": "str",
+      "date": "YYYY-MM-DDThh:mm:ss",
+      "content": "str"
+    }
+  ]
+}
+```
+
+**Ausgabe:**
+- `UpdaterResult`:
+```json
+{
+  "cid": "str",
+  "tax_no": "str",
+  "urls": {
+    "main": "str",
+    "career": "str",
+    "news": "str"
+  },
+  "logo": "str",
+  "name": "str",
+  "tags": [
+    "str"
+  ],
+  "description_long": "str",
+  "description_short": "str",
+  "use_cases": [
+    {
+      "title": "str",
+      "description": "str",
+      "references": [
+        {
+          "url": "str",
+          "company_name": "str"
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "url": "str",
+      "company_name": "str"
+    }
+  ],
+  "contact": {
+    "contact_partner": "str",
+    "street": "str",
+    "no": "str",
+    "zip": "str",
+    "city": "str",
+    "phone": "str",
+    "email": "str"
+  },
+  "last_update": "YYYY-MM-DDThh:mm:ss",
+  "key_facts": [
+    "str"
+  ]
+}
+```
+
 Der Service kann über zwei Varianten verwendet werden:
 
 1. Übergabe einer Datei und Ausgabe des Resultats in der Konsole
