@@ -66,7 +66,7 @@ async def get_channel() -> AbstractRobustChannel:
 async def run_worker_loop(
     input_queue: str,
     output_queue: str,
-    process_fn: Callable[[str], Awaitable[str]],
+    process_fn: Callable[[str], Awaitable[str | None]],
     max_iterations: int | None = None,
 ) -> None:
     """
@@ -94,6 +94,11 @@ async def run_worker_loop(
                         logging.info(f"Received message from {input_queue}: {decoded}")
 
                         result = await process_fn(decoded)
+
+                        if result is None:
+                            logging.info(f"No message published to {output_queue}")
+                            continue
+
                         await publish_message(channel, output_queue, result)
                         logging.info(
                             f"Processed and published message to {output_queue}."

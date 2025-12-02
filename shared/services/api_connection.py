@@ -1,5 +1,6 @@
 import logging
 import os
+from http import HTTPStatus
 
 import requests
 from requests.exceptions import ConnectionError, Timeout
@@ -63,14 +64,32 @@ async def delete_crawl_result(reference_object: ReferenceObject) -> None:
         raise e
 
 
-async def post_extractor_result(extractor_result: ExtractorResult) -> ReferenceObject:
-    """Posts an ExtractorResult to the backend and returns a ReferenceObject."""
+async def post_extractor_result(
+    extractor_result: ExtractorResult,
+) -> ReferenceObject | None:
+    """Posts an ExtractorResult to the backend. Expects either a ReferenceObject or nothing as response.
+
+    Args:
+        extractor_result: An ExtractorResult object.
+
+    Returns:
+        None if request returns with 208 Already Reported
+        ReferenceObject if request returns ReferenceObject
+
+    Raises:
+        Timeout if request did not respond in time
+        ConnectionError if other problems occurred during request
+    """
     url: str = f"{BASE_URL}/data/extractor_result"
     try:
         res = requests.post(
             url, json=extractor_result.model_dump(mode="json"), timeout=TIMEOUT
         )
         res.raise_for_status()
+
+        if res.status_code == HTTPStatus.ALREADY_REPORTED:
+            return None
+
         reference_object: ReferenceObject = ReferenceObject.model_validate(res.json())
         return reference_object
     except Timeout as e:

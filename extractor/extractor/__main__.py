@@ -22,7 +22,7 @@ EXTRACTOR_INPUT = "EXTRACTOR_INPUT_QUEUE"
 EXTRACTOR_OUTPUT = "EXTRACTOR_OUTPUT_QUEUE"
 
 
-async def extractor_worker_function(input_str: str) -> str:
+async def extractor_worker_function(input_str: str) -> str | None:
     """Processes a JSON-encoded CrawlResult and extracts company data.
 
     Args:
@@ -56,11 +56,17 @@ async def extractor_worker_function(input_str: str) -> str:
 
             # Step 3: Post extracted result to API
             logging.info("Posting extracted result to API...")
-            extractor_reference_object: ReferenceObject = await post_extractor_result(
-                extractor_result
-            )
+            reference_object_response: (
+                ReferenceObject | None
+            ) = await post_extractor_result(extractor_result)
 
-            return extractor_reference_object.model_dump_json()
+            if reference_object_response is None:
+                logging.info(
+                    f"ExtractorResult with cid {extractor_result.cid} has no new content. No Message will be published."
+                )
+                return None
+
+            return reference_object_response.model_dump_json()
         else:
             logging.error(f"No data extracted for TLD: {crawl_result.tld}")
             raise Exception("error: No data extracted")
@@ -143,11 +149,18 @@ def main() -> None:
 
                 if args.use_api:
                     logging.info("Uploading extractor results to API...")
-                    reference_object: ReferenceObject = asyncio.run(
+                    reference_object_response: ReferenceObject | None = asyncio.run(
                         post_extractor_result(result)
                     )
+
+                    if reference_object_response is None:
+                        logging.info(
+                            f"ExtractorResult with cid {result.cid} has no new content."
+                        )
+                        return None
+
                     logging.info(
-                        f"Collected and posted reference to API: {reference_object}"
+                        f"Collected and posted reference to API: {reference_object_response}"
                     )
 
                 logging.info(f"Extraction succeeded for {target_file}")
