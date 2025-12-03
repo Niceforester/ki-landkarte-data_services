@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from typing import Dict, Protocol
+from typing import Protocol
 
 from shared.models.llm_task import LLMTask
-from updater.updater.url_classification_methods import URLClassifier
-
-Page = Dict[str, str]
+from shared.models.page import Page
+from shared.page_classifier import PageClassifier
 
 
 class SelectorStrategy(Protocol):
@@ -31,11 +30,9 @@ class UrlClassifierStrategy(SelectorStrategy):
     use URLClassifier as a scoring strategy.
     """
 
-    url_classifier = URLClassifier()
-
     def score(self, page: Page, task: LLMTask) -> float:
-        """
-        Score a page based on the url_classifier and keywords.
+        """Score a page based on the page classifier and keywords.
+
         Args:
             page: page to score
             task: task specifications
@@ -43,7 +40,8 @@ class UrlClassifierStrategy(SelectorStrategy):
         Returns:
             float: score
         """
-        label = self.url_classifier.classify_url_all_methods(page)
+        classifier = PageClassifier()
+        label = classifier.classify_url_regex(page.url)
         # required_keywords is more important than optional_keywords
         if label in task.required_keywords:
             return 2.0
@@ -66,12 +64,14 @@ class PagePicker:
         self.strategies = strategies
 
     def pick(self, pages: list[Page], task: LLMTask) -> list[Page]:
-        """
-        pick pages sorted by composite score.
+        """Return pages sorted by composite score.
+
         Args:
-            pages from ExtractorResult, task TaskSpec task TaskSpec: task specifications
-        Returns:
-                    selected pages for extraction
+            pages: list[Page]: pages from ExtractorResult
+            task: task specifications
+
+        Returns
+            list[Page]: selected pages for extraction
         """
         scored = []
         for p in pages:
@@ -84,7 +84,7 @@ class PagePicker:
         for score, page in scored:
             if total >= task.max_chars:
                 break
-            snippet_len = len(page["content"])
+            snippet_len = len(page.content)
             total += snippet_len
-            selected.append({**page, "score": str(score)})
+            selected.append(page)
         return selected

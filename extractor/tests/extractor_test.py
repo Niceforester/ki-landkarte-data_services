@@ -10,7 +10,7 @@ from shared.models.page import Page
 import extractor.extractor.parser as parser_fail
 from extractor.extractor.data_extraction import extract_from_crawlresult, extract_tax_no
 from extractor.extractor.extract_utility import does_contain_central_germany_zip
-from extractor.extractor.parser import extract_plaintext, find_imprint_in_crawlresult
+from extractor.extractor.parser import extract_plaintext
 
 
 def test_extract_from_crawlresult_with_valid_data() -> None:
@@ -179,46 +179,6 @@ def test_extract_from_crawlresult_without_cid(
     assert "04109" in page.content
     assert "Leipzig" in page.content
     assert "DE123456789" in result.tax_no or "DE123456789" in page.content
-
-
-def test_imprint_in_title() -> None:
-    """
-    test should detect the word “Impressum” in the example page title
-    in an HTML `<title>` tag
-    Args:
-        None
-
-    Returns:
-        None: Asserts that `find_imprint_in_crawlresult` returns a non-None result.
-    """
-    page = Page(
-        url="https://company.com/about",
-        date=datetime.fromisoformat("2025-06-12T17:45:50"),
-        content="<html><head><title>Impressum</title></head><body></body></html>",
-    )
-    crawl = CrawlResult(tld="example.com", pages=[page])
-    result = find_imprint_in_crawlresult(crawl)
-    assert result is not None
-
-
-def test_imprint_in_headings() -> None:
-    """
-    tests if “Impressum” is found in HTML headings tags
-    Args:
-        None
-
-    Returns:
-        None: Asserts that `find_imprint_in_crawlresult` returns a non-None result.
-    """
-    page = Page(
-        url="https://kupper.com/about",
-        date=datetime.fromisoformat("2025-06-12T17:45:50"),
-        content="<html><body><h1>Unser Impressum</h1></body></html>",
-    )
-    crawl = CrawlResult(tld="example.com", pages=[page])
-    assert crawl
-    result = find_imprint_in_crawlresult(crawl)
-    assert result is not None
 
 
 def test_extract_plaintext_lxml_path() -> None:

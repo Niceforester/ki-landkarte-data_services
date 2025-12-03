@@ -13,14 +13,9 @@ from updater.updater.contactextraction.contact_extraction_utility import (
     extract_zip_code_and_city,
 )
 from updater.updater.model import validate_extractor_result
-from updater.updater.url_classification_methods import URLClassifier
-from updater.updater.url_page_classification import classify_pages_by_url
 
 
 class TestExtractorResultUpdater(unittest.TestCase):
-    # url classifier instance for testing
-    cls = URLClassifier()
-
     def test_empty_cid(self) -> None:
         """
         Test case for an extractor result with an empty cid.
@@ -210,84 +205,3 @@ class TestExtractorResultUpdater(unittest.TestCase):
         content_fail = "Schreiben Sie an Emailadresse.com für Details."
         result = extract_email(content_fail, res_fail)
         self.assertFalse(result.email)
-
-    def test_rulebased_url_classification(self) -> None:
-        """
-        Happy path for rule-based URL classification.
-        Sad path for rule-based classification (no pattern hit).
-
-        Args:
-            None
-
-        Returns:
-            None: Asserts that each sample URL maps to the expected category.
-        """
-        # happy path for rule-based classification
-        pages = {
-            "https://firma.com/career": "career",
-            "https://firma.org/blog": "news",
-            "https://firma.de/": "main",
-        }
-        for url, expected in pages.items():
-            label = self.cls.classify_url_rule_based(url)
-            self.assertEqual(label, expected)
-        # sad path for rule-based classification (no pattern hit)
-        url = "https://example.com/service"
-        label = self.cls.classify_url_rule_based(url)
-        self.assertIsNone(label)
-
-    def test_classify_url_all_methods_regex_hit(self) -> None:
-        """
-        Happy path for classify_url_all_methods (regex branch).
-
-        Args:
-            None
-
-        Returns:
-            None: Asserts that regex match yields correct category.
-        """
-        page = {"url": "https://firma.de/", "content": "dummy"}
-        label = self.cls.classify_url_all_methods(page)
-        self.assertEqual(label, "main")
-        # Sad path for classify_url_all_methods.
-        page = {
-            "url": "https://firma.de/",
-            "content": "plain text without hints",
-        }
-        label = self.cls.classify_url_all_methods(page)
-        self.assertIn(label, {None, "career", "news", "main"})
-
-    def test_classify_pages_url(self) -> None:
-        """
-        Happy path for classify_pages_by_url with a full page list.
-        Args:
-            None
-
-        Returns:
-            None: Asserts that each category slot is populated correctly.
-        """
-        pages = [
-            {
-                "url": "https://firma.de/",
-                "content": "Wir sind ein Unternehmen und machen X",
-                "date": "2025-01-01T00:00",
-            },
-            {
-                "url": "https://firma.de/career",
-                "content": "Jobs dieser Art bieten wir an.",
-                "date": "2025-01-01T00:00",
-            },
-            {
-                "url": "https://firma.de/presse",
-                "content": "Pressemitteilung",
-                "Unser neuer Mitarbeiter": "2025-01-01T00:00",
-            },
-            {
-                "url": "https://firma.de/impressum",
-                "content": "Firma Standort 12345 Ort",
-                "date": "2025-01-01T00:00",
-            },
-        ]
-        res = classify_pages_by_url(pages)
-        self.assertEqual(res["main"], "https://firma.de/")
-        self.assertEqual(res["career"], "https://firma.de/career")

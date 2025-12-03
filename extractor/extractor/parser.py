@@ -3,8 +3,6 @@ from typing import Any, List, cast
 
 from bs4 import BeautifulSoup
 from lxml import etree, html
-from shared.models.crawl_results import CrawlResult
-from shared.models.page import Page
 
 MANUAL_TAGS_TO_IGNORE: List[str] = [
     "script",
@@ -112,46 +110,3 @@ def extract_plaintext_beautifulsoup(raw_html: str) -> str:
     result = "\n".join(lines)
     logging.info("Extraction of plain-text using BeautifulSoup was successful")
     return result
-
-
-def find_imprint_in_crawlresult(crawl: CrawlResult) -> Page | None:
-    """Searches for an imprint ("Impressum" or "Imprint") page in a CrawlResult.
-
-    Inspects all pages within a CrawlResult to identify the one that most
-    likely contains the imprint information. The detection is based on
-    URL matching, title, headings, and element IDs or classes.
-
-    Args:
-      crawl: A `CrawlResult` object representing the full website crawl.
-
-    Returns:
-      The `Page` object corresponding to the imprint page if found,
-      otherwise None.
-    """
-    for page in crawl.pages:  # check URL
-        if "impressum" in page.url.lower() or "imprint" in page.url.lower():
-            logging.info(f"Found impressum page: {page.url}")
-            return page
-
-    # alternatively use BeautifulSoup to analyze the headings, titles
-    for page in crawl.pages:
-        logging.info("Using BeautifulSoup to search for imprint")
-        soup = BeautifulSoup(page.content, "html.parser")
-        title = soup.title.string if soup.title and soup.title.string else ""
-        headings = " ".join(h.get_text() for h in soup.find_all(["h1", "h2"]))
-        # find id,class with imprint
-        impressum = (
-            soup.find(["section", "div"], id="impressum")
-            or soup.find(["section", "div"], class_="impressum")
-            or soup.find(["section", "div"], class_="Impressum")
-        )
-
-        impressum_text = ""
-        if impressum:
-            impressum_text = impressum.get_text()
-        content = f"{title} {headings} {impressum_text}".lower()
-        if "impressum" in content or "imprint" in content:
-            logging.info("Page with impressum or imprint found with BeautifulSoup")
-            return page
-    logging.warning("No impressum found for " + page.url)
-    return None

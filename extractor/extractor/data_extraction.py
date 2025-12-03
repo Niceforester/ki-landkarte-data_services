@@ -3,15 +3,16 @@ import logging
 from shared.models.crawl_results import CrawlResult
 from shared.models.extractor_result import ExtractorResult
 from shared.models.page import Page as ExtractedPage
+from shared.page_classifier import PageClassifier
 
 from extractor.extractor.company_id_extraction import get_company_id_by_tax_no
+from extractor.extractor.parser import extract_plaintext
 
 from .extract_utility import (
     does_contain_central_germany_zip,
     extract_tax_no,
     generate_cid,
 )
-from .parser import extract_plaintext, find_imprint_in_crawlresult
 
 
 def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:
@@ -36,7 +37,8 @@ def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:
     """
     # check crawl for imprint
     # it`s not checked if imprint has any real relation with the company
-    impressum_page = find_imprint_in_crawlresult(crawl)
+    classifier = PageClassifier()
+    impressum_page = classifier.find_imprint_page_from_crawl_result(crawl)
     tld = crawl.tld
     if impressum_page is None:
         logging.warning(f"No impressum page found for crawl with TLD: {tld!r}")
@@ -60,6 +62,7 @@ def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:
         logging.info(f"A new company ID {cid!r} for tax no: {tax_no!r} was created")
 
     extracted_pages = []
+
     # iterate through all searched subwebsites
     for page in crawl.pages:
         logging.info(f"Processing page {page.url!r}...")

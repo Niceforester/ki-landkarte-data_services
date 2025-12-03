@@ -10,14 +10,9 @@ from updater.updater.model import create_updater_result
 
 class TestUpdaterResultEmptyFields(unittest.TestCase):
     def test_updater_result_empty_fields(self) -> None:
-        """
-        Test case for an UpdaterResult created from an ExtractorResult with only empty values.
-
+        """Test case for an UpdaterResult created from an ExtractorResult with only empty values.
         Ensures that all fields in UpdaterResult (including contact fields) are empty strings or empty arrays
         when the input contains no data. This verifies that no placeholder or fallback data is present in the result.
-
-        Args:
-            None
 
         Returns:
             None: Asserts that all UpdaterResult fields are empty.

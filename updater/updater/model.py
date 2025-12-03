@@ -10,12 +10,14 @@ from shared.models.extractor_result import ExtractorResult
 from shared.models.llm_task import LLMTask
 from shared.models.updater_result import UpdaterResult
 from shared.models.url_collection import URLCollection
+from shared.page_classifier import PageClassifier
 
-from updater.updater.contactextraction.contact_extraction import ContactExtractor
+from updater.updater.contactextraction.contact_extraction import (
+    extract_contact_details_from_content,
+)
 from updater.updater.contactextraction.contact_extraction_utility import (
     extract_company_name,
 )
-from updater.updater.url_classification_methods import URLClassifier
 
 
 def create_updater_result(
@@ -46,13 +48,10 @@ def create_updater_result(
         extractor_result = ExtractorResult(**extractor_result)
 
     pages = extractor_result.pages
-
-    all_content = " ".join(p.content or "" for p in extractor_result.pages)
+    all_content = " ".join(p.content or "" for p in pages)
 
     # extract company name from content
-    company_name = (
-        extract_company_name(all_content, extractor_result.pages[0].url) or ""
-    )
+    company_name = extract_company_name(all_content, pages[0].url) or ""
     # Task specifications for company description
     description_spec = LLMTask(
         name="description_task",
@@ -72,32 +71,40 @@ def create_updater_result(
     # create payload for description
     page_picker = PagePicker([UrlClassifierStrategy()])
 
-    # Page-Modelle to Dicts
-    page_dicts = [p.model_dump() for p in pages]
-
     llm_instance = MistralLlmInstance()
     # create payload for description
-    desc_pages = page_picker.pick(page_dicts, description_spec)
+    desc_pages = page_picker.pick(pages, description_spec)
 
     # with separators ---- helps model with working in order
-    llm_payload = "\n\n---\n\n".join(p["content"] for p in desc_pages)
+    llm_payload = "\n\n---\n\n".join(p.content for p in desc_pages)
 
     # classify url
-    classifier = URLClassifier()
+    classifier = PageClassifier()
     category_map: dict = {}
+    all_urls: list[str] = []
     logging.info("Classifying pages with rule-based and SVM-based methods")
-    for p in extractor_result.pages:
+    for page in pages:
+        url = page.url
+        all_urls.append(url)
         # categorize each page
-        label = classifier.classify_url_all_methods(p.model_dump())
-        # label mus be new to add page
+        label = classifier.classify_url_regex(url)
+        # label must be new to add page
         if label and label not in category_map:
-            category_map[label] = p.url
+            category_map[label] = url
+
+    main_page = classifier.find_main_page(all_urls)
+    category_map["main"] = main_page
+
     urls = URLCollection(**category_map)
 
     # contact model
-    contact = ContactExtractor.extract_contact_from_extractorresult(
-        ContactExtractor(), extractor_result
-    )
+    contact_page = classifier.find_contact_page_from_extractor_result(extractor_result)
+
+    assert contact_page is not None
+
+    contact_content = contact_page.content
+    contact = extract_contact_details_from_content(contact_content)
+
     assert contact is not None
 
     logging.info("Content information was extracted")

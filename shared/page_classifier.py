@@ -1,0 +1,222 @@
+import logging
+import re
+from typing import Dict, List, Optional
+from urllib.parse import urlparse
+
+from bs4 import BeautifulSoup
+
+from shared.models.crawl_results import CrawlResult
+from shared.models.extractor_result import ExtractorResult
+from shared.models.page import Page
+
+
+class PageClassifier:
+    # Regex pattern
+    CATEGORY_PATTERNS = {
+        "career": [
+            r"/karriere\b",
+            r"/jobs?\b",
+            r"/stellenangebote\b",
+            r"/bewerbung\b",
+            r"/job\b",
+            r"/team\b",
+            r"/internship\b",
+            r"/praktikum\b",
+            r"/career\b",
+        ],
+        "news": [
+            r"/news\b",
+            r"/blog\b",
+            r"/presse\b",
+            r"aktuelles",
+            r"press(\b|-release\b)",
+            r"events?\b",
+            r"veranstaltungen?\b",
+            r"updates?",
+            r"media\b",
+        ],
+    }
+
+    # Functions used in updater
+
+    @staticmethod
+    def classify_url_regex(url: str) -> Optional[str]:
+        """Classifies a URL based on predefined regex patterns.
+
+        Args:
+          url: The URL to classify.
+
+        Returns:
+          A string representing the detected category (e.g., 'career', 'news', 'main'),
+          or None if no category matches.
+        """
+        for category, patterns in PageClassifier.CATEGORY_PATTERNS.items():
+            for pattern in patterns:
+                # search regex with defined patterns, upper and lower case
+                if re.search(pattern, url, re.IGNORECASE):
+                    logging.info(
+                        f"Regex match: category={category}, pattern={pattern}, url={url}"
+                    )
+                    return category
+        logging.info("Regex match: no URL category matches")
+        return None
+
+    @staticmethod
+    def find_main_page(urls: list[str]) -> str | None:
+        """Finds main-page-url by comparing which hostname occurs the most.
+
+        Args:
+            urls: list of urls
+
+        Returns:
+            main-page url
+        """
+        host_counts: dict[str, int] = {}
+        logging.info(f"Finding main page for {len(urls)} urls")
+        for url in urls:
+            parsed_url = urlparse(url)
+            if parsed_url.scheme and parsed_url.hostname:
+                host = parsed_url.scheme + "://" + parsed_url.hostname
+                host_counts[host] = host_counts.get(host, 0) + 1
+        if not host_counts:
+            logging.info(f"Found no main page for {len(urls)} urls")
+            return None
+        # take the host with the highest frequency
+        main_page = max(host_counts, key=lambda host: host_counts[host])
+        logging.info(f"Found main page: {main_page}")
+        return main_page
+
+    def find_contact_page_from_extractor_result(
+        self, extractor_result: ExtractorResult
+    ) -> Page | None:
+        """Identify the contact page with URL and content scoring based on keywords.
+
+        Args:
+            extractor_result: ExtractorResult containing list of pages with URL and content.
+
+        Returns:
+            Best page for contact information, or None if no contact found.
+        """
+        logging.info("Starting extraction of contact details")
+
+        if isinstance(extractor_result, ExtractorResult):
+            pages: list[Page] = extractor_result.pages
+        else:
+            raw_pages = extractor_result.get("pages", [])
+            pages = [Page(**p) for p in raw_pages if isinstance(p, dict)]
+
+        if not pages:
+            logging.info(f"No contact-page found from {len(pages)} pages")
+            return None
+
+        url_weighted: dict[str, int] = {
+            "impressum": 10,
+            "imprint": 10,
+            "kontakt": 6,
+            "unternehmen": 5,
+            "about": 4,
+            "about-us": 4,
+            "company": 4,
+            "index": 4,
+        }
+        content_keywords: list[str] = [
+            "imprint",
+            "impressum",
+            "Straße",
+            "str.",
+            "telefon",
+            "email",
+            "postfach",
+            "kontakt",
+        ]
+
+        best_score: int = -1
+        best_page: Page | None = None
+
+        for page in pages:
+            # scoring page based on url and content
+            score = self.score_page(page, url_weighted, content_keywords)
+            # take the best page if score is higher than the previous best page
+            if score > best_score:
+                best_score = score
+                best_page = page
+        if best_page:
+            logging.info(f"Best contact page: {best_page.url}")
+        return best_page
+
+    @staticmethod
+    def score_page(
+        page: Page, url_weights: Dict[str, int], content_keywords: List[str]
+    ) -> int:
+        """Create a numeric score for each page based on the url and content keywords
+        to decide which is most likely to be the contact or imprint page to extract information from.
+        A higher score means a likely chance of being a relevant page.
+
+        Args:
+            page: Page with url and content.
+            url_weights: url weights to score the page based on url.
+            content_keywords: list of keywords to score the page based on.
+
+        Returns:
+            summed up score of the page
+        """
+        url = page.url.lower()
+        content = page.content.lower()
+        # url scoring
+        url_score = 0
+        for match_url, weight in url_weights.items():
+            if match_url in url:
+                url_score += weight
+
+        # content scoring
+        content_score = 0
+        for match_url in content_keywords:
+            if match_url in content:
+                content_score += 2
+        logging.info(f"Calculated Score for Page: {url} is {url_score + content_score}")
+        return url_score + content_score
+
+    # Functions used by extractor
+
+    @staticmethod
+    def find_imprint_page_from_crawl_result(crawl: CrawlResult) -> Page | None:
+        """Searches for an imprint ("Impressum" or "Imprint") page in a CrawlResult.
+
+        Inspects all pages within a CrawlResult to identify the one that most
+        likely contains the imprint information. The detection is based on
+        URL matching, title, headings, and element IDs or classes.
+
+        Args:
+          crawl: A `CrawlResult` object representing the full website crawl.
+
+        Returns:
+          The `Page` object corresponding to the imprint page if found,
+          otherwise None.
+        """
+        for page in crawl.pages:  # check URL
+            if "impressum" in page.url.lower() or "imprint" in page.url.lower():
+                logging.info(f"Found impressum page: {page.url}")
+                return page
+
+        # alternatively use BeautifulSoup to analyze the headings, titles
+        for page in crawl.pages:
+            logging.info("Using BeautifulSoup to search for imprint")
+            soup = BeautifulSoup(page.content, "html.parser")
+            title = soup.title.string if soup.title and soup.title.string else ""
+            headings = " ".join(h.get_text() for h in soup.find_all(["h1", "h2"]))
+            # find id,class with imprint
+            impressum = (
+                soup.find(["section", "div"], id="impressum")
+                or soup.find(["section", "div"], class_="impressum")
+                or soup.find(["section", "div"], class_="Impressum")
+            )
+
+            impressum_text = ""
+            if impressum:
+                impressum_text = impressum.get_text()
+            content = f"{title} {headings} {impressum_text}".lower()
+            if "impressum" in content or "imprint" in content:
+                logging.info("Page with impressum or imprint found with BeautifulSoup")
+                return page
+        logging.warning("No impressum found for " + page.url)
+        return None
