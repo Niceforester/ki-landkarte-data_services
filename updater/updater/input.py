@@ -16,7 +16,7 @@ def load_extractor_result(file_path: str) -> ExtractorResult:
     """
     logging.info(f"Loading extractor result from {file_path}")
     try:
-        with open(file_path, "r") as f:
+        with open(file_path, "r", encoding="utf-8") as f:
             input_string = f.read()
             logging.info("The parsed ExtractorResult will be returned")
         return ExtractorResult.model_validate_json(input_string)

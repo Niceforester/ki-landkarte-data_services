@@ -15,7 +15,7 @@ from updater.updater.contactextraction.extraction_helper_functions import (
 )
 
 
-def extract_contact_details_from_content(content: str) -> Contact | None:
+def extract_contact_details_from_content(content: str) -> Contact:
     """Populate Contact Model with information from text content.
 
     Args:

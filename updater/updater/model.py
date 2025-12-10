@@ -1,13 +1,17 @@
+import json
 import logging
 import re
 from datetime import datetime
 
+from shared.constants import MAX_TAG_LENGTH
 from shared.llm.instances.mistral_api import MistralLlmInstance
 from shared.llm.llm_interface import LLMInterface
 from shared.llm.page_selection import PagePicker, UrlClassifierStrategy
 from shared.llm.prompt_builder import PromptFactory
+from shared.models.contact import Contact
 from shared.models.extractor_result import ExtractorResult
 from shared.models.llm_task import LLMTask
+from shared.models.page import Page
 from shared.models.updater_result import UpdaterResult
 from shared.models.url_collection import URLCollection
 from shared.page_classifier import PageClassifier
@@ -21,14 +25,14 @@ from updater.updater.contactextraction.contact_extraction_utility import (
 
 
 def create_updater_result(
-    extractor_result: ExtractorResult, llm: LLMInterface
+    extractor_result: ExtractorResult, llm_instance: LLMInterface
 ) -> UpdaterResult:
     """
     Create a complete UpdaterResult dictionary from an ExtractorResult.
 
     Args:
-        extractor_result dict: ExtractorResult for website
-        llm: LLMInterface for query building and model interaction.
+        extractor_result: ExtractorResult for website
+        llm_instance: LLMInterface for query building and model interaction.
 
     Returns:
         UpdaterResult: A populated `UpdaterResult` model containing validated
@@ -52,31 +56,6 @@ def create_updater_result(
 
     # extract company name from content
     company_name = extract_company_name(all_content, pages[0].url) or ""
-    # Task specifications for company description
-    description_spec = LLMTask(
-        name="description_task",
-        required_keywords={"about", "news", "haupt_url"},
-        optional_keywords={
-            "company",
-            "press",
-            "contact",
-            "Kontakt",
-            "Unternehmen",
-            "about",
-            "news",
-        },
-        max_chars=6000,
-    )
-    # instances of url classifier and page picker
-    # create payload for description
-    page_picker = PagePicker([UrlClassifierStrategy()])
-
-    llm_instance = MistralLlmInstance()
-    # create payload for description
-    desc_pages = page_picker.pick(pages, description_spec)
-
-    # with separators ---- helps model with working in order
-    llm_payload = "\n\n---\n\n".join(p.content for p in desc_pages)
 
     # classify url
     classifier = PageClassifier()
@@ -97,15 +76,21 @@ def create_updater_result(
 
     urls = URLCollection(**category_map)
 
+    contact = Contact()
     # contact model
     contact_page = classifier.find_contact_page_from_extractor_result(extractor_result)
+    if contact_page:
+        contact = extract_contact_details_from_content(contact_page.content)
+    else:
+        logging.warning("No contact page found")
 
-    assert contact_page is not None
+    # description
+    desc: tuple = generate_description(pages, llm_instance)
+    desc_long: str = desc[0]
+    desc_short: str = desc[1]
 
-    contact_content = contact_page.content
-    contact = extract_contact_details_from_content(contact_content)
-
-    assert contact is not None
+    # tags
+    tags: list[str] = generate_tags(pages, llm_instance)
 
     logging.info("Content information was extracted")
 
@@ -116,37 +101,168 @@ def create_updater_result(
         urls=urls,
         logo="",
         name=company_name,
-        tags=[],
-        description_long=llm_instance.build_query(
-            task=PromptFactory.Task.DESCRIPTION_LONG,
-            payload=llm_payload,
-            schema={"summary": "string"},
-            example={
-                "input_example": "KUPPER IT ist ein IT-Dienstleister …",
-                "output_example": {
-                    "summary": "KUPPER IT GmbH ist ein etabliertes mittelständisches IT-Systemhaus mit Hauptsitz in Leipzig und weiteren Standorten in Berlin, Chemnitz, Ilmenau, Görlitz und Dresden. Seit der Gründung im Jahr 1993 bietet das Unternehmen umfassende IT-Dienstleistungen für Geschäftskunden in Mitteldeutschland. KUPPER IT betreibt eigene hochverfügbare Rechenzentren in Deutschland und ist spezialisiert auf Cloud-Lösungen, IT-Infrastruktur, IT-Sicherheit, Softwareentwicklung und Managed Services. Zum Leistungsangebot gehören unter anderem Cloud-Backup, virtuelle Server, Netzwerk- und Systemadministration, Security-Checks sowie die Digitalisierung von Geschäftsprozessen. Besonders im Bereich IT-Sicherheit setzt das Unternehmen auf zertifizierte Standards wie ISO 9001, ISO 27001 und ISO 27018. KUPPER IT arbeitet mit namhaften Technologiepartnern wie Cisco, Microsoft, Lenovo, Veeam und NetApp zusammen. Darüber hinaus engagiert sich das Unternehmen in regionalen Netzwerken wie dem Cluster IT Mitteldeutschland und dem eco-Verband der Internetwirtschaft. Mit rund 100 Mitarbeitenden versteht sich KUPPER IT als zuverlässiger IT-Versorger, der Unternehmen in der digitalen Transformation begleitet. Durch kontinuierliche Investitionen in Infrastruktur, Personal und Innovation stellt das Unternehmen moderne, skalierbare und sichere IT-Lösungen bereit, die an individuelle Kundenanforderungen angepasst sind. KUPPER IT steht für regionale Nähe, technische Kompetenz und langfristige Partnerschaften."
-                },
-            },
-        )
-        or "",
-        description_short=llm_instance.build_query(
-            task=PromptFactory.Task.DESCRIPTION_SHORT,
-            payload=llm_payload,
-            schema={"summary": "string"},
-            example={
-                "input_example": "KUPPER IT ist ein IT-Dienstleister …",
-                "output_example": {
-                    "summary": "KUPPER IT GmbH ist ein etabliertes mittelständisches IT-Systemhaus mit Hauptsitz in Leipzig und weiteren Standorten in Berlin, Chemnitz, Ilmenau, Görlitz und Dresden. Seit der Gründung im Jahr 1993 bietet das Unternehmen umfassende IT-Dienstleistungen für Geschäftskunden in Mitteldeutschland. KUPPER IT betreibt eigene hochverfügbare Rechenzentren in Deutschland und ist spezialisiert auf Cloud-Lösungen, IT-Infrastruktur, IT-Sicherheit, Softwareentwicklung und Managed Services. Zum Leistungsangebot gehören unter anderem Cloud-Backup, virtuelle Server, Netzwerk- und Systemadministration, Security-Checks sowie die Digitalisierung von Geschäftsprozessen. Besonders im Bereich IT-Sicherheit setzt das Unternehmen auf zertifizierte Standards wie ISO 9001, ISO 27001 und ISO 27018. KUPPER IT arbeitet mit namhaften Technologiepartnern wie Cisco, Microsoft, Lenovo, Veeam und NetApp zusammen. Darüber hinaus engagiert sich das Unternehmen in regionalen Netzwerken wie dem Cluster IT Mitteldeutschland und dem eco-Verband der Internetwirtschaft. Mit rund 100 Mitarbeitenden versteht sich KUPPER IT als zuverlässiger IT-Versorger, der Unternehmen in der digitalen Transformation begleitet. Durch kontinuierliche Investitionen in Infrastruktur, Personal und Innovation stellt das Unternehmen moderne, skalierbare und sichere IT-Lösungen bereit, die an individuelle Kundenanforderungen angepasst sind. KUPPER IT steht für regionale Nähe, technische Kompetenz und langfristige Partnerschaften."
-                },
-            },
-        )
-        or "",
+        tags=tags,
+        description_long=desc_long,
+        description_short=desc_short,
         use_cases=[],
         references=[],
         contact=contact,
         last_update=datetime.today(),
         key_facts=[],
     )
+
+
+def generate_description(
+    pages: list[Page], llm_instance: LLMInterface
+) -> tuple[str, str]:
+    """Generate long and short description from extractor result
+
+    Args:
+        pages (list[Page]): Sub-Pages belonging to extractor result
+        llm_instance (LLMInterface): for query building and model interaction.
+
+    Returns:
+        tuple[str, str]: long description and short description as tuple
+    """
+
+    # Task specifications for company description
+    description_spec = LLMTask(
+        name="description_task",
+        required_keywords={"about", "news", "haupt_url"},
+        optional_keywords={
+            "company",
+            "press",
+            "contact",
+            "Kontakt",
+            "Unternehmen",
+            "about",
+            "news",
+        },
+        max_chars=6000,
+    )
+
+    # create payload for description
+    llm_payload = create_payload(description_spec, pages)
+
+    logging.info("Requesting long description...")
+    desc_long: str = (
+        llm_instance.build_query(
+            task=PromptFactory.Task.DESCRIPTION_LONG,
+            payload=llm_payload,
+            schema={"summary": "string"},
+        )
+        or ""
+    )
+    if desc_long != "":
+        logging.info("Long description successfully generated")
+    else:
+        logging.warning("No Long description generated")
+
+    logging.info("Requesting short description...")
+    desc_short: str = (
+        llm_instance.build_query(
+            task=PromptFactory.Task.DESCRIPTION_SHORT,
+            payload=llm_payload,
+            schema={"summary": "string"},
+        )
+        or ""
+    )
+    if desc_short != "":
+        logging.info("Short description successfully generated")
+    else:
+        logging.warning("No Short description generated")
+
+    return desc_long, desc_short
+
+
+def generate_tags(pages: list[Page], llm_instance: LLMInterface) -> list[str]:
+    """Generates the prompt to extract tags from extractor result
+
+    Args:
+        pages (list[Page]): Sub-Pages belonging to extractor result
+        llm_instance (LLMInterface): for query building and model interaction.
+
+    Returns:
+        list[str]: A list of Tags
+    """
+    # Task specifications for company tags
+    tags_spec = LLMTask(
+        name="tags_task",
+        required_keywords={"about", "Unternehmen", "homepage", "services"},
+        optional_keywords={"company", "press", "news", "products", "blog"},
+        max_chars=6000,
+    )
+
+    # create payload for tags
+    llm_payload = create_payload(tags_spec, pages)
+
+    tags: list[str] = []
+
+    try:
+        logging.info("Requesting Tags...")
+        result: str = (
+            llm_instance.build_query(
+                task=PromptFactory.Task.TAGS,
+                payload=llm_payload,
+                schema={"tags": ["string"]},
+            )
+            or ""
+        )
+        if result != "":
+            logging.info("Tags successfully generated")
+        else:
+            logging.warning("No Tags generated - fallback to empty list")
+    except Exception as e:
+        logging.warning(f"LLM failed to generate tags: {e}")
+        return tags
+
+    if isinstance(result, str):
+        try:
+            result = json.loads(result)
+        except json.JSONDecodeError:
+            # fallback: comma-split
+            tags = [
+                t.strip() for t in result.split(",") if len(t.strip()) < MAX_TAG_LENGTH
+            ]
+            return tags
+
+    match result:
+        case {"tags": list(tag_list)}:
+            tags = [
+                t for t in tag_list if isinstance(t, str) if len(t) < MAX_TAG_LENGTH
+            ]
+
+        case list() as lst:
+            tags = [t for t in lst if isinstance(t, str) if len(t) < MAX_TAG_LENGTH]
+
+        case _:
+            # Unknown format → empty list
+            pass
+
+    return tags
+
+
+def create_payload(specs: LLMTask, pages: list[Page]) -> str:
+    """Creates payload from specified pages for task
+
+    Args:
+        specs (LLMTask): specified pages to be used as payload in LLM Task
+        pages (list[Page]): pages of Extractor Result
+
+    Returns:
+        str: payload from specified pages
+    """
+    # instances of url classifier and page picker
+    page_picker = PagePicker([UrlClassifierStrategy()])
+
+    # create payload for description
+    desc_pages = page_picker.pick(pages, specs)
+
+    # with separators ---- helps model with working in order
+    payload = "\n\n---\n\n".join(p.content for p in desc_pages)
+    logging.info(f"payload has length: {len(payload)} chars")
+
+    return payload
 
 
 def validate_extractor_result(
@@ -226,7 +342,7 @@ def update(extractor_result: ExtractorResult) -> UpdaterResult:
     # Create UpdaterResult
 
     updater_result: UpdaterResult = create_updater_result(
-        extractor_result, llm=MistralLlmInstance()
+        extractor_result, MistralLlmInstance()
     )
     logging.info("UpdaterResult successfully created")
     return updater_result

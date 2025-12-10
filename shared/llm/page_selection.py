@@ -85,6 +85,8 @@ class PagePicker:
             if total >= task.max_chars:
                 break
             snippet_len = len(page.content)
+            if (snippet_len == 0) or ((snippet_len + total) > task.max_chars):
+                continue
             total += snippet_len
             selected.append(page)
         return selected

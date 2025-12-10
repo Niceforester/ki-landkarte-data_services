@@ -152,7 +152,7 @@ def extract_zip_code_and_city(content_clean: str, res: Contact) -> Contact:
     return res
 
 
-def extract_street_house_number(content_clean: str, res: Contact) -> Contact | None:
+def extract_street_house_number(content_clean: str, res: Contact) -> Contact:
     """
     Extracts the street name and house number from content using Spacy and regex rules.
     Args:
@@ -160,7 +160,7 @@ def extract_street_house_number(content_clean: str, res: Contact) -> Contact | N
         res Contact: Contact object to populate with street and house number
 
     Returns:
-        Contact: updated Contact with Street and 'No' or None
+        Contact: updated Contact with Street and 'No'
     """
     logging.info("Starting to extract street and house number")
     # search for street name and house number using regex
@@ -185,9 +185,7 @@ def extract_street_house_number(content_clean: str, res: Contact) -> Contact | N
     return extract_street_housenumber_fallback(content_clean, res)
 
 
-def extract_street_housenumber_fallback(
-    content_clean: str, res: Contact
-) -> Contact | None:
+def extract_street_housenumber_fallback(content_clean: str, res: Contact) -> Contact:
     """
     Spacy fallback for street name and house number extraction via named entity recognition.
     Args:
@@ -195,7 +193,7 @@ def extract_street_housenumber_fallback(
         res Contact: to populate with street and house number
 
     Returns:
-        Contact: updated with Street and 'No' or None
+        Contact: updated with Street and 'No'
     """
     logging.info("Starting fallback extraction for street and house number")
     doc = nlp(content_clean)

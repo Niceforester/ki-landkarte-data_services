@@ -58,7 +58,6 @@ class PageClassifier:
                         f"Regex match: category={category}, pattern={pattern}, url={url}"
                     )
                     return category
-        logging.info("Regex match: no URL category matches")
         return None
 
     @staticmethod

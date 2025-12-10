@@ -113,16 +113,16 @@ class JsonExtractionPromptBuilder(PromptBuilder):
     """
 
     def template_name(self) -> str:
-        """
-        Return the template
+        """Return the template for Json extraction prompt
+
         Returns:
             explicit template name task.j2
         """
         return "json_extraction.j2"
 
     def required_context(self) -> tuple[str, ...]:
-        """
-        Return the required context keys for Json Extraktion task. Example Schema and Payload
+        """Return the required context keys for Json Extraktion task
+
         Returns:
             Schema and Payload as tuple
         """
@@ -135,16 +135,16 @@ class UrlClassificationPromptBuilder(PromptBuilder):
     """
 
     def template_name(self) -> str:
-        """
-        Return the template
+        """Return the template for Page Classification prompt
+
         Returns:
              explicit template name task.j2
         """
         return "url_classification.j2"
 
     def required_context(self) -> tuple[str, ...]:
-        """
-        Return the required context keys for Json URL classification task. Example Schema and Payload
+        """Return the required context keys for Json URL classification task
+
         Returns:
             Schema and Payload as tuple
         """
@@ -157,18 +157,18 @@ class ValidationPromptBuilder(PromptBuilder):
     """
 
     def template_name(self) -> str:
-        """
-        Return the template
+        """Return the template for validation prompt
+
         Returns:
              explicit template name task.j2
         """
         return "validation.j2"
 
     def required_context(self) -> tuple[str, ...]:
-        """
-        Return the required context keys for content validation task Example Schema and Payload
+        """Return the required context keys for content validation task
+
         Returns:
-            Schema and Payload as tuple
+            Payload and Regex Result as tuple
         """
         return ("payload", "regex_result")
 
@@ -179,42 +179,64 @@ class DescriptionPromptBuilder(PromptBuilder):
     """
 
     def template_name(self) -> str:
-        """
-        Return the template
+        """Return the template for description long prompt
+
         Returns:
             explicit template name task.j2
         """
         return "description_long.j2"
 
     def required_context(self) -> tuple[str, ...]:
-        """
-        Return the required context keys for content description Example Schema and Payload
+        """Return the required context keys for content description
+
         Returns:
-            Schema and Payload as tuple
+            Schema and Payload
         """
-        return "schema", "payload", "example"
+        return ("schema", "payload")
 
 
 class DescriptionShortPromptBuilder(PromptBuilder):
     """
-    Builder for company description short prompt.
+    Builder for company description short prompt
     """
 
     def template_name(self) -> str:
-        """
-        Return the template
+        """Return the template for short description prompt
+
         Returns:
              explicit template name task.j2
         """
         return "description_short.j2"
 
     def required_context(self) -> tuple[str, ...]:
-        """
-        Return the required context keys for content description task Example Schema and Payload
+        """Return the required context keys for content description task
+
         Returns:
-             Schema and Payload as tuple
+             Schema and Payload
         """
-        return ("schema", "payload", "example")
+        return ("schema", "payload")
+
+
+class TagsPromptBuilder(PromptBuilder):
+    """
+    Builder for tags prompt.
+    """
+
+    def template_name(self) -> str:
+        """Return the template for tag generation prompt
+
+        Returns:
+            str: explicit template name task.j2
+        """
+        return "tags.j2"
+
+    def required_context(self) -> tuple[str, ...]:
+        """Return the required context keys for tags-generation task
+
+        Returns:
+            Schema and Payload
+        """
+        return ("schema", "payload")
 
 
 class PromptFactory:
@@ -228,6 +250,7 @@ class PromptFactory:
         VALIDATION = "validation"
         DESCRIPTION_LONG = "description_long"
         DESCRIPTION_SHORT = "description_short"
+        TAGS = "tags"
 
     # task's for which the llm has a pre-build prompt
     _TASK_REGISTRY: Dict[Task, Type[PromptBuilder]] = {
@@ -236,6 +259,7 @@ class PromptFactory:
         Task.VALIDATION: ValidationPromptBuilder,
         Task.DESCRIPTION_LONG: DescriptionPromptBuilder,
         Task.DESCRIPTION_SHORT: DescriptionShortPromptBuilder,
+        Task.TAGS: TagsPromptBuilder,
     }
 
     def __init__(self, template_dir: str) -> None:
