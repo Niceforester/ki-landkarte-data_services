@@ -6,4 +6,7 @@ IONOS_ENV_KEY_NAME = "LLM_API_KEY"
 IONOS_MODEL_NAME_ENV = "mistralai/Mistral-Nemo-Instruct-2407"
 LLM_LOG_FILE = "llm_log.json"
 LLM_TEMPLATE_PATH = "shared/llm/templates"
+MAX_THREADS: int = 20
+MAX_DEPTH: int = 3
+MAX_DEPTH_PER_COMPANY: int = 2
 MAX_TAG_LENGTH = 150

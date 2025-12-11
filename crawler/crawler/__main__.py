@@ -41,7 +41,9 @@ async def crawler_worker_function(input_str: str) -> str:
     logging.info("CrawlRequest JSON received: " + input_str)
     try:
         request: CrawlRequest = CrawlRequest.model_validate_json(input_str)
-        results: List[CrawlResult] = crawl(request)
+
+        loop = asyncio.get_running_loop()
+        results: List[CrawlResult] = await loop.run_in_executor(None, crawl, request)
 
         references: List[ReferenceObject] = []
         for result in results:

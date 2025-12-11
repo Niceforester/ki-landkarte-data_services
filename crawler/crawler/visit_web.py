@@ -40,6 +40,15 @@ def get_html(url: str) -> Page | None:
     try:
         response = requests.get(url, headers=headers, timeout=2)
         response.raise_for_status()
+        # check content of request
+        content_type = response.headers.get("Content-Type", "").lower()
+        # only allow html-content
+        if "text/html" not in content_type:
+            logging.warning(
+                f"Skipping non-HTML content from {url} (Content-Type: {content_type})"
+            )
+            return None
+
         if response.text:
             page = Page(
                 url=url,
@@ -61,6 +70,7 @@ def get_html(url: str) -> Page | None:
         logging.error(f"Unexpected request exception for {url}: {e}")
     except Exception as e:
         logging.error(f"Unexpected general error for {url}: {e}")
+
     logging.warning("Nothing was returned for " + url)
     return None
 
@@ -81,7 +91,6 @@ def allowed_by_robots(url: str) -> bool:
     ERROR_CODE: Final[int] = 400
     parsed = urlparse(url)
     base_url = f"{parsed.scheme}://{parsed.netloc}"
-    logging.info(f"Starting to analyze {url} with robots.txt")
     if base_url not in robots_cache:
         robots_url = f"{base_url}/robots.txt"
         try:
@@ -109,14 +118,14 @@ def allowed_by_robots(url: str) -> bool:
 
 
 def allowed_by_meta(page: Page, check_for: str) -> bool | None:
-    """Checks if crawling is allowed by meta tag.
+    """Checks if crawling is allowed by meta-tag.
     Takes "nofollow" or "noindex" to check if it is in the content of a robots-meta-tag
 
     Args:
-        page: The page with meta tag to check.
+        page: The page with meta-tag to check.
         check_for: "nofollow" or "noindex"
     Returns:
-        True if there is no meta tag or one ehich allows robots.
+        True if there is no meta-tag or one ehich allows robots.
         False if "nofollow" or "noindex" is in the content of a robots-meta-tag.
         None if check_fot is not "nofollow" or "noindex"
     """
@@ -152,19 +161,35 @@ def validate(urls: list[str]) -> list[str]:
     """
     urls_list_validated: list[str] = []
     # check the url syntax and put it in a list of validated URLs
-    logging.info(f"URL list: {len(urls)}")
     for url in urls:
         if validators.url(url):
             urls_list_validated.append(url)
         else:
             logging.warning(f"URL {url} is not valid")
     # Do something with the invalid URLs? Feedback to the database?
-    logging.info(f"validated URL list: {len(urls_list_validated)}")
     return urls_list_validated
 
 
+def reduce_url(url: str) -> str | None:
+    """Reduces url to scheme and hostname component to get the top-level-domain.
+
+    Args:
+      url: Url to reduce.
+
+    Returns:
+      str: Reduced url
+      or None: No scheme or hostname in url
+    """
+    parsed_url = urlparse(url)
+    if parsed_url.scheme and parsed_url.hostname:
+        reduced_url = parsed_url.scheme + "://" + parsed_url.hostname
+        return reduced_url
+    logging.warning(f"Couldn't reduce {url}")
+    return None
+
+
 def find_links(page: Page) -> list[str]:
-    """Extracts all hyperlinks from a given HTML page.
+    """Extracts all hyperlinks from a given HTML page. Uses is_relevant_url to produce a relevant list of links.
 
     Args:
         page: A `Page` object containing the HTML content and base URL.
@@ -175,31 +200,107 @@ def find_links(page: Page) -> list[str]:
     if not allowed_by_meta(page, "nofollow"):
         logging.info(f"No links from {page.url} due to meta-tag restrictions")
         return []
+
     html = page.content
     url = page.url
     # Collection as a set, for no duplicates
     urls = set()
+
     logging.info("Collecting links from " + url)
     soup = BeautifulSoup(html, "html.parser")
-    for link in soup.find_all("a"):
+    for link in soup.find_all("a", href=True):
         if isinstance(link, Tag):
-            path = link.get("href")
-            if isinstance(path, str):
-                if path and path.startswith("/"):
-                    logging.info(f"Valid link path: {path!r} was added from " + url)
-                    path = urljoin(url, path)
-                else:
-                    logging.warning(
-                        f"Link {path} is not valid: Found <a> tag with empty href"
-                    )
-                urls.add(path)
-            else:
+            href = link.get("href")
+
+            if not isinstance(href, str):
                 logging.warning(
-                    f"Link {path} is not valid: Found <a> tag with non-string href"
+                    f"Link {href} is not valid: Found <a>-tag with non-string href"
                 )
+                continue
+            if (
+                href.startswith("#")
+                or href.startswith("mailto:")
+                or href.startswith("tel:")
+                or href.startswith("javascript:")
+            ):
+                logging.info(f"Link {href} is not included: path is not of interest")
+                continue
+            # urljoin knows when its already how to combine, as long the url ends with a slash
+            if not url.endswith("/"):
+                url = url + "/"
+            new_url = urljoin(url, href)
+
+            if is_relevant_url(new_url):
+                urls.add(new_url)
+
         else:
             logging.warning(
-                f"Link {path} is not valid: Encountered non-Tag element during link parsing"
+                f"Link {href} is not valid: Encountered non-tag element during link parsing"
             )
 
     return list(urls)
+
+
+def is_relevant_url(url: str) -> bool:
+    """Decides if url is relevant for crawling,
+    by checking the format of the url, the length and way of the path
+    and the file-format through endings.
+
+    Args:
+      url: Url to check
+
+    Returns:
+      bool: True if url is relevant
+
+    Raises:
+      Exception: If url could not be parsed to components
+    """
+    # Control how deep the path of an url can be
+    max_path: int = 2
+
+    try:
+        parsed_url = urlparse(url)
+        if (
+            not parsed_url.scheme
+            or not parsed_url.netloc
+            or parsed_url.fragment
+            or parsed_url.query
+        ):
+            logging.warning(f"Skipping malformed URL: {url}")
+            return False
+        path = parsed_url.path.strip("/")
+    except Exception as e:
+        logging.warning(f"Skipping malformed URL: {url} ({e})")
+        return False
+
+    if path.count("/") + 1 > max_path:
+        return False
+
+    blocked_paths = ("privacy", "cookie", "support", "help", "download")
+    if any(bp in path.lower() for bp in blocked_paths):
+        return False
+
+    blocked_extensions = (
+        ".pdf",
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".gif",
+        ".svg",
+        ".zip",
+        ".tar",
+        ".gz",
+        ".mp4",
+        ".mp3",
+        ".csv",
+        ".json",
+        ".xml",
+        ".doc",
+        ".docx",
+        ".xls",
+        ".xlsx",
+    )
+    if any(path.endswith(ext) for ext in blocked_extensions):
+        return False
+
+    return True
