@@ -18,6 +18,7 @@ from updater.updater.contactextraction.contact_extraction_utility import (
 from updater.updater.model import (
     create_payload,
     generate_description,
+    generate_keyfacts,
     generate_tags,
     validate_extractor_result,
 )
@@ -413,3 +414,58 @@ class TestCreatePayload(unittest.TestCase):
         ]
         payload = create_payload(self.specs, pages_with_empty)
         self.assertEqual("Valider Inhalt", payload)
+
+
+class TestGenerateKeyFacts(unittest.TestCase):
+    """Unit tests for the `generate_keyfacts` function, ensuring robust handling of LLM responses."""
+
+    def setUp(self) -> None:
+        """Set up a sample page and a mock LLM interface for testing."""
+        self.pages = [
+            Page(
+                url="https://example.com", content="Some content", date=datetime.today()
+            )
+        ]
+        self.mock_llm = MagicMock()
+
+    def test_dict_with_key_facts(self) -> None:
+        """Test that a dict returned from the LLM with a 'key_facts' key is correctly extracted."""
+        self.mock_llm.build_query.return_value = {"key_facts": ["Fact1", "Fact2"]}
+        key_facts = generate_keyfacts(self.pages, self.mock_llm)
+        self.assertEqual(key_facts, ["Fact1", "Fact2"])
+
+    def test_list_of_strings(self) -> None:
+        """Test that a list of strings returned from the LLM is correctly returned as key facts."""
+        self.mock_llm.build_query.return_value = ["InsightA", "InsightB"]
+        key_facts = generate_keyfacts(self.pages, self.mock_llm)
+        self.assertEqual(key_facts, ["InsightA", "InsightB"])
+
+    def test_string_json_object(self) -> None:
+        """Test that a JSON string representing a dict with 'key_facts' is correctly parsed."""
+        self.mock_llm.build_query.return_value = '{"key_facts": ["KF1", "KF2"]}'
+        key_facts = generate_keyfacts(self.pages, self.mock_llm)
+        self.assertEqual(key_facts, ["KF1", "KF2"])
+
+    def test_string_json_array(self) -> None:
+        """Test that a JSON string representing a list of key facts is correctly parsed."""
+        self.mock_llm.build_query.return_value = '["FactX","FactY"]'
+        key_facts = generate_keyfacts(self.pages, self.mock_llm)
+        self.assertEqual(key_facts, ["FactX", "FactY"])
+
+    def test_string_comma_separated(self) -> None:
+        """Test that a plain comma-separated string from the LLM is split into a list of key facts."""
+        self.mock_llm.build_query.return_value = "Fact1, Fact2 , Fact3"
+        key_facts = generate_keyfacts(self.pages, self.mock_llm)
+        self.assertEqual(key_facts, ["Fact1", "Fact2", "Fact3"])
+
+    def test_llm_raises_exception(self) -> None:
+        """Test that if the LLM raises an exception, the function returns an empty list."""
+        self.mock_llm.build_query.side_effect = Exception("LLM failed")
+        key_facts = generate_keyfacts(self.pages, self.mock_llm)
+        self.assertEqual(key_facts, [])
+
+    def test_llm_returns_unexpected_type(self) -> None:
+        """Test that an unexpected LLM return type (e.g., integer) results in an empty list."""
+        self.mock_llm.build_query.return_value = 98765
+        key_facts = generate_keyfacts(self.pages, self.mock_llm)
+        self.assertEqual(key_facts, [])

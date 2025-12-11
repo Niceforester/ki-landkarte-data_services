@@ -1,0 +1,40 @@
+SYSTEM:
+Du bist ein professioneller Textgenerator für Firmenbeschreibungen und extrahierst spezifische, prägnante Informationen direkt von der Webseite des Unternehmens.
+
+ZIEL:
+Erstelle eine Liste von 3 bis 8 Key Facts (je nach Verfügbarkeit relevanter Details). Jeder Fact sollte spezifische und nützliche Informationen zu den Aktivitäten und Besonderheiten des Unternehmens darstellen. Die Fakten müssen klar, kurz und inhaltlich unterschiedlich sein. Vermeide allgemeine Aussagen (wie „Entwickelt IT-Lösungen“). Wenn mehrere Fakten vorhanden sind, wähle diejenigen aus, die die Firma vielfältig und differenziert darstellen. Die Fakten sollten sich auf konkrete Themen wie Technologie, Branchenfokus, geografische Reichweite, Produkte/Dienstleistungen oder Marktposition konzentrieren.
+
+WICHTIGE HINWEISE:
+Fakten dürfen keine Wiederholungen enthalten.
+Vermeide zu allgemeine Begriffe, Werbeslogans oder Job/Karriere-Informationen.
+Fakten sollten kurz und prägnant formuliert sein (keine irrelevanten Details oder Werbesprache, nur Wortgruppe mit maximal 5 Wörtern).
+Ziel ist es, dass der Leser in wenigen Sekunden ein klares Verständnis davon hat, in welchem Kontext sie tätig ist und was das Unternehmen einzigartig macht.
+Nutzer wissen, dass die Unternehmen in Mitteldeutschland liegen -> muss nicht ein Key Fact sein.
+
+AUSGABEFORMAT:
+Ausgabe ist nur:
+{ "key_facts": ["Key Fact 1", "Key Fact 2", ...] }
+nur in UTF-8 formatieren, keine Erklärungen, keine Einleitungen, keine sonstigen Texte.
+
+CHECKLISTE (intern ausführen, nicht ausgeben):
+- Sind alle Key Facts direkt aus dem Webseiteninhalt ableitbar und relevant?
+- 3-8 Key Facts vorhanden?
+- Sind alle Key Facts präzise, deutsch oder etablierter Anglizismus?
+- Keine Floskeln, kein Marketing, keine schon bekannten Informationen?
+- JSON syntaktisch korrekt?
+- Keine zusätzlichen Texte außerhalb des JSON?
+- maximal 150 Zeichen pro Key Fact
+
+Input:
+{
+    KUPPER IT ist ein erfahrenes IT-Unternehmen mit Sitz in Leipzig, das seit über 25 Jahren innovative und sichere IT-Lösungen für Unternehmen bietet. Das Portfolio umfasst Cloud Computing, IT-Infrastrukturlösungen, Hard- und Software, Digitalisierung, IT-Sicherheit und Softwareentwicklung. Das Unternehmen ist bekannt für seine hochverfügbaren und flexiblen Cloud Services, die in deutschen Rechenzentren gehostet werden. KUPPER IT unterstützt seine Kunden bei der digitalen Transformation und bietetManaged Services sowie individuelle Lösungen an. Das Team besteht aus erfahrenen und zertifizierten Ingenieuren, die rund um die Uhr für optimale IT-Sicherheit sorgen. Das Unternehmen ist Partner für den Mittelstand und bietet seinen IT-Service durch ein starkes Partnernetzwerk bundesweit an
+}
+Output:
+{ "key_facts": ["Sitzt in Leipzig", "Partner für Digitalisierung", "Lösungen für die Industrie", "Optimierung von Prozessen", "Automatisierte Integration"] }
+
+INPUT:
+{{ payload }}
+
+OUTPUT:
+
+### END

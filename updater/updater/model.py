@@ -3,7 +3,7 @@ import logging
 import re
 from datetime import datetime
 
-from shared.constants import MAX_TAG_LENGTH
+from shared.constants import MAX_KEY_FACTS_LENGTH, MAX_TAG_LENGTH
 from shared.llm.instances.mistral_api import MistralLlmInstance
 from shared.llm.llm_interface import LLMInterface
 from shared.llm.page_selection import PagePicker, UrlClassifierStrategy
@@ -31,8 +31,8 @@ def create_updater_result(
     Create a complete UpdaterResult dictionary from an ExtractorResult.
 
     Args:
-        extractor_result: ExtractorResult for website
-        llm_instance: LLMInterface for query building and model interaction.
+        extractor_result (ExtractorResult): ExtractorResult for website
+        llm_instance (LLMInterface): Interface for query building and model interaction.
 
     Returns:
         UpdaterResult: A populated `UpdaterResult` model containing validated
@@ -92,6 +92,9 @@ def create_updater_result(
     # tags
     tags: list[str] = generate_tags(pages, llm_instance)
 
+    # key facts
+    key_facts: list[str] = generate_keyfacts(pages, llm_instance)
+
     logging.info("Content information was extracted")
 
     # return populated UpdaterResult
@@ -108,7 +111,7 @@ def create_updater_result(
         references=[],
         contact=contact,
         last_update=datetime.today(),
-        key_facts=[],
+        key_facts=key_facts,
     )
 
 
@@ -229,17 +232,96 @@ def generate_tags(pages: list[Page], llm_instance: LLMInterface) -> list[str]:
     match result:
         case {"tags": list(tag_list)}:
             tags = [
-                t for t in tag_list if isinstance(t, str) if len(t) < MAX_TAG_LENGTH
+                t.strip()
+                for t in tag_list
+                if isinstance(t, str) and len(t.strip()) < MAX_TAG_LENGTH
             ]
 
         case list() as lst:
-            tags = [t for t in lst if isinstance(t, str) if len(t) < MAX_TAG_LENGTH]
+            tags = [
+                t.strip()
+                for t in lst
+                if isinstance(t, str) and len(t.strip()) < MAX_TAG_LENGTH
+            ]
 
         case _:
             # Unknown format → empty list
             pass
 
     return tags
+
+
+def generate_keyfacts(pages: list[Page], llm_instance: LLMInterface) -> list[str]:
+    """Generates the prompt to extract key facts from extractor result
+
+    Args:
+        pages (list[Page]): Sub-Pages belonging to extractor result
+        llm_instance (LLMInterface): for query building and model interaction.
+
+    Returns:
+        list[str]: A list of key facts
+    """
+    # Task specifications for company key facts
+    keyfacts_spec = LLMTask(
+        name="keyfacts_task",
+        required_keywords={"about", "Unternehmen", "homepage", "services"},
+        optional_keywords={"company", "press", "news", "products", "blog"},
+        max_chars=6000,
+    )
+
+    llm_payload = create_payload(keyfacts_spec, pages)
+
+    key_facts: list[str] = []
+
+    try:
+        logging.info("Requesting Key Facts...")
+        result: str = (
+            llm_instance.build_query(
+                task=PromptFactory.Task.KEY_FACTS,
+                payload=llm_payload,
+                schema={"key_facts": ["string"]},
+            )
+        ) or ""
+        if result != "":
+            logging.info("Key Facts successfully generated")
+        else:
+            logging.warning("No Key Facts generated - fallback to empty list")
+    except Exception as e:
+        logging.warning(f"LLM failed to generate Key Facts: {e}")
+        return key_facts
+
+    if isinstance(result, str):
+        try:
+            result = json.loads(result)
+        except json.JSONDecodeError:
+            # fallback: comma-split
+            key_facts = [
+                k.strip()
+                for k in result.split(",")
+                if len(k.strip()) < MAX_KEY_FACTS_LENGTH
+            ]
+            return key_facts
+
+    match result:
+        case {"key_facts": list(key_facts)}:
+            key_facts = [
+                k.strip()
+                for k in key_facts
+                if isinstance(k, str) and len(k.strip()) < MAX_KEY_FACTS_LENGTH
+            ]
+
+        case list() as lst:
+            key_facts = [
+                k.strip()
+                for k in lst
+                if isinstance(k, str) and len(k.strip()) < MAX_KEY_FACTS_LENGTH
+            ]
+
+        case _:
+            # Unknown format → empty list
+            pass
+
+    return key_facts
 
 
 def create_payload(specs: LLMTask, pages: list[Page]) -> str:
