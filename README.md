@@ -41,9 +41,10 @@ Wenn die Data Services mittels RabbitMQ verwendet werden, ist das Dashboard unte
 - Password: `guest`
 
 > [!caution] Known Limitation
-> Messages in RabbitMQ sind Zeichen-begrenzt.
-> Bei zu großen Ausgaben könnte es dazu führen, dass nicht das vollständige Resultat abgebildet werden kann.
-> Daher ist die Benutzung der API und Übergabe von ReferenceObjects statt vollständigen Dateien bevorzugt.
+> Messages in RabbitMQ erwarten ein Acknowledgement innerhalb von 30 Minuten.
+> Zu lange Arbeitszeiten der Data Services können dazu führen, dass das Acknowledgment nicht rechtzeitig gesendet werden kann.
+> Betroffen davon ist hauptsächlich der Crawler; die durchschnittliche Arbeitszeit pro URL sind 10 Minuten.
+> Sobald das Timeout erreicht ist, trennt RabbitMQ die Verbindung zum Service.
 
 
 ## Entwicklung
