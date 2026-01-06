@@ -3,7 +3,7 @@ import logging
 import re
 from datetime import datetime
 
-from shared.constants import MAX_KEY_FACTS_LENGTH, MAX_TAG_LENGTH
+from shared.constants import MAX_KEY_FACTS_LENGTH, MAX_TAG_LENGTH, MAX_USE_CASE_LENGTH
 from shared.llm.instances.mistral_api import MistralLlmInstance
 from shared.llm.llm_interface import LLMInterface
 from shared.llm.page_selection import PagePicker, UrlClassifierStrategy
@@ -14,6 +14,7 @@ from shared.models.llm_task import LLMTask
 from shared.models.page import Page
 from shared.models.updater_result import UpdaterResult
 from shared.models.url_collection import URLCollection
+from shared.models.use_case import UseCase
 from shared.page_classifier import PageClassifier
 
 from updater.updater.contactextraction.contact_extraction import (
@@ -95,6 +96,9 @@ def create_updater_result(
     # key facts
     key_facts: list[str] = generate_keyfacts(pages, llm_instance)
 
+    # use cases
+    use_cases: list[UseCase] = generate_usecases(pages, llm_instance)
+
     logging.info("Content information was extracted")
 
     # return populated UpdaterResult
@@ -107,7 +111,7 @@ def create_updater_result(
         tags=tags,
         description_long=desc_long,
         description_short=desc_short,
-        use_cases=[],
+        use_cases=use_cases,
         references=[],
         contact=contact,
         last_update=datetime.today(),
@@ -322,6 +326,70 @@ def generate_keyfacts(pages: list[Page], llm_instance: LLMInterface) -> list[str
             pass
 
     return key_facts
+
+
+def generate_usecases(pages: list[Page], llm_instance: LLMInterface) -> list[UseCase]:
+    """Generates the prompt to extract use cases from extractor result
+
+    Args:
+        pages (list[Page]): Sub-Pages belonging to extractor result
+        llm_instance (LLMInterface): for query building and model interaction.
+
+    Returns:
+        list[UseCase]: A list of use cases
+    """
+    # Task specifications for company key facts
+    usecase_spec = LLMTask(
+        name="usecase_task",
+        required_keywords={"about", "Unternehmen", "homepage", "services"},
+        optional_keywords={"company", "press", "news", "products", "blog"},
+        max_chars=6000,
+    )
+
+    llm_payload = create_payload(usecase_spec, pages)
+
+    use_cases: list[UseCase] = []
+
+    try:
+        logging.info("Requesting Use Cases...")
+        result: str = (
+            llm_instance.build_query(
+                task=PromptFactory.Task.USE_CASES,
+                payload=llm_payload,
+                schema={"use_cases": ["string"]},
+            )
+        ) or ""
+        logging.info(f"result: {result}")
+        if result != "":
+            logging.info("Use Cases successfully generated")
+        else:
+            logging.warning("No Use Cases generated - fallback to empty list")
+    except Exception as e:
+        logging.warning(f"LLM failed to generate Use Cases: {e}")
+        return use_cases
+
+    match result:
+        case {"use_cases": list(use_case)}:
+            use_cases = [
+                json.loads(u.strip())
+                for u in use_case
+                if isinstance(u, str) and len(u.strip()) < MAX_USE_CASE_LENGTH
+            ]
+            logging.info(f"use cases: {str(use_cases)}")
+
+        case list() as lst:
+            use_cases = [
+                json.loads(u.strip())
+                for u in lst
+                if isinstance(u, str) and len(u.strip()) < MAX_KEY_FACTS_LENGTH
+            ]
+            logging.info(f"use cases: {str(use_cases)}")
+
+        case _:
+            # Unknown format → empty list
+            pass
+
+    return use_cases
 
 
 def create_payload(specs: LLMTask, pages: list[Page]) -> str:

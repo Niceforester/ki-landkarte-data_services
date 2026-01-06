@@ -259,6 +259,26 @@ class KeyFactsPromptBuilder(PromptBuilder):
         return ("schema", "payload")
 
 
+class UseCasesPromptBuilder(PromptBuilder):
+    """Builder for company use cases prompt."""
+
+    def template_name(self) -> str:
+        """Return the template for use cases generation prompt
+
+        Returns:
+             str: explicit template name task.j2
+        """
+        return "use_cases.j2"
+
+    def required_context(self) -> tuple[str, ...]:
+        """Return the required context keys for use cases generation task
+
+        Returns:
+            Schema and Payload
+        """
+        return ("schema", "payload")
+
+
 class PromptFactory:
     """
     Create the appropriate builder/prompt for a given task name.
@@ -272,6 +292,7 @@ class PromptFactory:
         DESCRIPTION_SHORT = "description_short"
         TAGS = "tags"
         KEY_FACTS = "key_facts"
+        USE_CASES = "use_cases"
 
     # task's for which the llm has a pre-build prompt
     _TASK_REGISTRY: Dict[Task, Type[PromptBuilder]] = {
@@ -282,6 +303,7 @@ class PromptFactory:
         Task.DESCRIPTION_SHORT: DescriptionShortPromptBuilder,
         Task.TAGS: TagsPromptBuilder,
         Task.KEY_FACTS: KeyFactsPromptBuilder,
+        Task.USE_CASES: UseCasesPromptBuilder,
     }
 
     def __init__(self, template_dir: str) -> None:
