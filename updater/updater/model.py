@@ -161,7 +161,7 @@ def generate_description(
         or ""
     )
     if desc_long != "":
-        logging.info("Long description successfully generated")
+        logging.info("Long description llm result generated")
     else:
         logging.warning("No Long description generated")
 
@@ -216,7 +216,7 @@ def generate_tags(pages: list[Page], llm_instance: LLMInterface) -> list[str]:
             or ""
         )
         if result != "":
-            logging.info("Tags successfully generated")
+            logging.info("Tags llm result generated.")
         else:
             logging.warning("No Tags generated - fallback to empty list")
     except Exception as e:
@@ -287,7 +287,7 @@ def generate_keyfacts(pages: list[Page], llm_instance: LLMInterface) -> list[str
             )
         ) or ""
         if result != "":
-            logging.info("Key Facts successfully generated")
+            logging.info("Key Facts llm result generated.")
         else:
             logging.warning("No Key Facts generated - fallback to empty list")
     except Exception as e:
@@ -336,7 +336,7 @@ def generate_usecases(pages: list[Page], llm_instance: LLMInterface) -> list[Use
         llm_instance (LLMInterface): for query building and model interaction.
 
     Returns:
-        list[UseCase]: A list of use cases
+        list[UseCase]: A list of UseCase objects
     """
     # Task specifications for company key facts
     usecase_spec = LLMTask(
@@ -359,9 +359,8 @@ def generate_usecases(pages: list[Page], llm_instance: LLMInterface) -> list[Use
                 schema={"use_cases": ["string"]},
             )
         ) or ""
-        logging.info(f"result: {result}")
         if result != "":
-            logging.info("Use Cases successfully generated")
+            logging.info("Use Cases llm result generated.")
         else:
             logging.warning("No Use Cases generated - fallback to empty list")
     except Exception as e:
@@ -372,22 +371,22 @@ def generate_usecases(pages: list[Page], llm_instance: LLMInterface) -> list[Use
         try:
             result = json.loads(result)
         except json.JSONDecodeError:
-            logging.warning("Json could not be loaded from llm result.")
+            logging.warning("Llm result is not a valid JSON string.")
 
     match result:
         case {"use_cases": list(use_case)}:
-            use_cases = [
-                UseCase(**u)
-                for u in use_case
-                if isinstance(u, dict) and len(json.dumps(u)) < MAX_USE_CASE_LENGTH
-            ]
+            for u in use_case:
+                if isinstance(u, dict) and len(json.dumps(u)) < MAX_USE_CASE_LENGTH:
+                    uc = UseCase(**u)
+                    uc.references = []
+                    use_cases.append(uc)
 
         case list() as lst:
-            use_cases = [
-                json.loads(u.strip())
-                for u in lst
-                if isinstance(u, str) and len(u.strip()) < MAX_KEY_FACTS_LENGTH
-            ]
+            for u in lst:
+                if isinstance(u, dict) and len(json.dumps(u)) < MAX_USE_CASE_LENGTH:
+                    uc = UseCase(**u)
+                    uc.references = []
+                    use_cases.append(uc)
 
         case _:
             # Unknown format → empty list
