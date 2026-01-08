@@ -368,14 +368,19 @@ def generate_usecases(pages: list[Page], llm_instance: LLMInterface) -> list[Use
         logging.warning(f"LLM failed to generate Use Cases: {e}")
         return use_cases
 
+    if isinstance(result, str):
+        try:
+            result = json.loads(result)
+        except json.JSONDecodeError:
+            logging.warning("Json could not be loaded from llm result.")
+
     match result:
         case {"use_cases": list(use_case)}:
             use_cases = [
-                json.loads(u.strip())
+                UseCase(**u)
                 for u in use_case
-                if isinstance(u, str) and len(u.strip()) < MAX_USE_CASE_LENGTH
+                if isinstance(u, dict) and len(json.dumps(u)) < MAX_USE_CASE_LENGTH
             ]
-            logging.info(f"use cases: {str(use_cases)}")
 
         case list() as lst:
             use_cases = [
@@ -383,10 +388,10 @@ def generate_usecases(pages: list[Page], llm_instance: LLMInterface) -> list[Use
                 for u in lst
                 if isinstance(u, str) and len(u.strip()) < MAX_KEY_FACTS_LENGTH
             ]
-            logging.info(f"use cases: {str(use_cases)}")
 
         case _:
             # Unknown format → empty list
+            logging.warning("No Use Cases generated - fallback to empty list")
             pass
 
     return use_cases
