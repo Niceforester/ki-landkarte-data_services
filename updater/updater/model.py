@@ -17,7 +17,12 @@ from updater.updater.contactextraction.contact_extraction import (
 from updater.updater.contactextraction.contact_extraction_utility import (
     extract_company_name,
 )
-from updater.updater.model_extraction import generate_description, generate_tags, generate_keyfacts, generate_usecases
+from updater.updater.model_extraction import (
+    generate_description,
+    generate_keyfacts,
+    generate_tags,
+    generate_usecases,
+)
 
 
 def create_updater_result(

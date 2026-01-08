@@ -1,7 +1,7 @@
 import json
 import logging
 
-from shared.constants import MAX_TAG_LENGTH, MAX_KEY_FACTS_LENGTH, MAX_USE_CASE_LENGTH
+from shared.constants import MAX_KEY_FACTS_LENGTH, MAX_TAG_LENGTH, MAX_USE_CASE_LENGTH
 from shared.llm.llm_interface import LLMInterface
 from shared.llm.page_selection import PagePicker, UrlClassifierStrategy
 from shared.llm.prompt_builder import PromptFactory

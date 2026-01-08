@@ -18,7 +18,12 @@ from updater.updater.contactextraction.contact_extraction_utility import (
 from updater.updater.model import (
     validate_extractor_result,
 )
-from updater.updater.model_extraction import generate_description, generate_tags, generate_keyfacts, create_payload
+from updater.updater.model_extraction import (
+    create_payload,
+    generate_description,
+    generate_keyfacts,
+    generate_tags,
+)
 
 
 class TestExtractorResultUpdater(unittest.TestCase):
