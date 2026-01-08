@@ -16,12 +16,9 @@ from updater.updater.contactextraction.contact_extraction_utility import (
     extract_zip_code_and_city,
 )
 from updater.updater.model import (
-    create_payload,
-    generate_description,
-    generate_keyfacts,
-    generate_tags,
     validate_extractor_result,
 )
+from updater.updater.model_extraction import generate_description, generate_tags, generate_keyfacts, create_payload
 
 
 class TestExtractorResultUpdater(unittest.TestCase):
