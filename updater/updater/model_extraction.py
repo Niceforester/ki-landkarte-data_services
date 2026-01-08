@@ -222,6 +222,11 @@ def format_strings(key: str, result: str, max_length: int) -> list[str]:
             for k in result
             if isinstance(k, str) and len(k.strip()) < max_length
         ]
+    elif isinstance(result, str):
+        # fallback: comma-split
+        output = [
+            t.strip() for t in result.split(",") if len(t.strip()) < MAX_TAG_LENGTH
+        ]
     else:
         logging.warning(f"Result could not be extracted: {result}")
 
