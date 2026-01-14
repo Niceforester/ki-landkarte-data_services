@@ -1,8 +1,10 @@
 default:
   image: python:3.12
   cache:
-    - paths:
-        - .cache/pip
+    key: "$CI_DEFAULT_BRANCH_SLUG"
+    paths:
+      - .venv/
+      - .cache/pip
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
