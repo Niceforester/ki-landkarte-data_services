@@ -86,30 +86,6 @@ COMMON_ENCODING_BUGS = {
 }
 
 
-def get_german_legal_form() -> list[str]:
-    """
-    Retrieve the list of recognized German legal company forms.
-
-    Returns:
-        list[str]: A list of regex patterns for German company legal forms.
-    """
-    logging.info("Getting german company legal forms")
-    return GERMAN_LEGAL_FORMS
-
-
-def dot_to_space(content_clean: str) -> str:
-    """
-    Replace dots or slashes between alphanumeric characters with spaces.
-
-    Args:
-        content_clean (str): Input text to process.
-
-    Returns:
-        str: Text with dots or slashes replaced by spaces.
-    """
-    return re.sub(r"(?<=\w)[\./](?=\w)", " ", content_clean)
-
-
 def clean_format_page_content(content: str) -> str:
     """
     Clean and standardize page content for further text extraction.

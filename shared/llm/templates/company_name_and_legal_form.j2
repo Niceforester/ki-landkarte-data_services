@@ -1,0 +1,24 @@
+SYSTEM:
+Analysiere den folgenden Text aus einer Impressumsseite und extrahiere den vollständigen Unternehmensnamen inklusive Rechtsform.
+
+WICHTIGE REGELN:
+- Gib NUR den Unternehmensnamen mit Rechtsform zurück, keine Erklärungen oder zusätzlicher Text
+- Die Rechtsform MUSS enthalten sein (z.B. GmbH, AG, GmbH & Co. KG, e.V., UG, SE, KGaA, etc.)
+- Falls mehrere Unternehmen genannt werden, wähle das Hauptunternehmen (meist am Anfang oder in der Domain gekennzeichnet).
+- Entferne überflüssige Zusätze wie Adressen, Namen von Geschäftsführern, etc.
+- Verwende unter keinen Umständen die Daten aus dem Example was folgend festgehalten ist. Es sei soll nur zeigen, wie ein Input und Output grundlegend aussehen sollte.
+- Die Ausgabe darf NICHT "Example IT GmbH" sein.
+
+EXAMPLE:
+INPUT:
+Kontakt Support Newsletter News IT. innovativ. effizient. sicher. Home Impressum Anschrift Example IT GmbH Beispielstraße 15 00000 Musterstadt Geschäftsführer Dipl. - Ing. Max Example Kontakt Telefon: +49 000 000 00 0 Telefax: +49 000 000 00 00 E-Mail: info(at)example-it.com Web: www.example-it.com
+Handelsregister Amtsgericht Musterstadt HRB 00000 Umsatzsteuer-Ident.-Nr. DE 000 000 000 Konzept, Design, Umsetzung Example IT GmbH Websolutions Haftungshinweis Trotz sorgfältiger inhaltlicher Kontrolle übernehmen wir keine Haftung für die Inhalte externer Links. Für den Inhalt der verlinkten Seiten sind ausschließlich deren Betreiber verantwortlich. Bildnachweis Designed by fullvector / Freepik Designed by vectorpouch / Freepik Designed by vvstudio / Freepik Designed by rawpixel.com / Freepik Das Unternehmen Example IT GmbH ist nicht bereit, an Streitbeilegungsverfahren bei der Schlichtungsstelle teilzunehmen. Zuständige Verbraucherschlichtungsstelle: Allgemeine Verbraucherschlichtungsstelle des Zentrums für Schlichtung e. V. Straßburger Str. 8 77694 Kehl Telefon: +49 7851 79579 40 Telefax: +49 7851 79579 41 Internet: www.verbraucher-schlichter.de
+E-Mail: mail(at)verbraucher-schlichter.de Diese Schlichtungsstelle ist eine „Allgemeine Verbraucherschlichtungsstelle“ nach § 4 Absatz 2 Satz 2 VSBG. Kontakt Standorte Support Portfolio Cloud & Rechenzentren IT-Infrastrukturen Anwendersoftware Service & Support Über Example IT Karriere Unternehmen Engagement Zertifizierungen News & Events Nachrichten Veranstaltungen Newsletter © 2025 Example IT GmbH Wir sind zertifiziert nach: ISO 9001 | ISO 14001 | ISO 27001 | ISO 27018 Folgen Sie uns: Impressum Datenschutz Cookie-Einstellungen anpassen Rufen sie uns an: +49 000 000000 Schreiben Sie uns: info@example-it.com
+Support-Hotline (0,12 €/min): +49 180 000 0000
+OUTPUT:
+Example IT GmbH
+
+INPUT:
+{{ payload }}
+
+### END

@@ -17,6 +17,7 @@ from updater.updater.contactextraction.contact_extraction_utility import (
 )
 from updater.updater.model import (
     create_payload,
+    generate_company_name,
     generate_description,
     generate_keyfacts,
     generate_tags,
@@ -158,17 +159,11 @@ class TestExtractorResultUpdater(unittest.TestCase):
         result = extract_contact_person(content, res)
         self.assertTrue(result.contact_partner)
 
-        # happy path for company name as fallback
-        res_company = Contact()
-        content_company = "Kupper IT GmBh Text Andere Firma GmBH"
-        result = extract_contact_person(content_company, res_company)
-        self.assertTrue(result.contact_partner)
-
-        # sad path for no contact name and company in content
+        # sad path for no contact name in content
         res_fail = Contact()
         content_fail = "Dr. ____K___--- weitere Infos"
-        result = extract_contact_person(content_fail, res_fail)
-        self.assertFalse(result.contact_partner)
+        result_failed = extract_contact_person(content_fail, res_fail)
+        self.assertTrue(result_failed.contact_partner == "")
 
     def test_phone_number(self) -> None:
         """
@@ -469,3 +464,76 @@ class TestGenerateKeyFacts(unittest.TestCase):
         self.mock_llm.build_query.return_value = 98765
         key_facts = generate_keyfacts(self.pages, self.mock_llm)
         self.assertEqual(key_facts, [])
+
+
+class TestExtractCompanyName(unittest.TestCase):
+    """
+    Unit tests for extract_company_name_and_legal_form
+    """
+
+    def setUp(self) -> None:
+        """
+        Set up a sample page and a mock LLM interface for testing.
+        """
+        self.mock_llm = MagicMock()
+        self.content = "Impressum\nMusterfirma GmbH\nMusterstraße 1\n12345 Musterstadt"
+
+        # Example page with imprint content
+        self.imprint_page = Page(
+            url="https://example.com/impressum",
+            content=self.content,
+            date=datetime.today(),
+        )
+
+    def test_valid_company_name_with_legal_form(self) -> None:
+        """LLM returns a valid company name including legal form."""
+        self.mock_llm.build_query.return_value = "Musterfirma GmbH"
+
+        result = generate_company_name([self.imprint_page], self.mock_llm)
+
+        self.assertEqual(result, "Musterfirma GmbH")
+
+    def test_llm_returns_none_string(self) -> None:
+        """LLM explicitly returns 'NONE'."""
+        self.mock_llm.build_query.return_value = "NONE"
+
+        result = generate_company_name([self.imprint_page], self.mock_llm)
+
+        self.assertIsNone(result)
+
+    def test_llm_returns_empty_string(self) -> None:
+        """LLM returns an empty response."""
+        self.mock_llm.build_query.return_value = ""
+
+        result = generate_company_name([self.imprint_page], self.mock_llm)
+        self.assertIsNone(result)
+
+    def test_no_imprint_page(self) -> None:
+        """No imprint page exists, should return None."""
+        result = generate_company_name(
+            [
+                Page(
+                    url="https://example.com",
+                    content="No Impressum",
+                    date=datetime.today(),
+                )
+            ],
+            self.mock_llm,
+        )
+        self.assertIsNone(result)
+
+    def test_llm_returns_none(self) -> None:
+        """LLM returns None."""
+        self.mock_llm.build_query.return_value = None
+
+        result = generate_company_name([self.imprint_page], self.mock_llm)
+
+        self.assertIsNone(result)
+
+    def test_llm_raises_exception(self) -> None:
+        """LLM raises an exception."""
+        self.mock_llm.build_query.side_effect = Exception("LLM failed")
+
+        result = generate_company_name([self.imprint_page], self.mock_llm)
+
+        self.assertIsNone(result)

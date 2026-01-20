@@ -1,36 +1,43 @@
 import logging
 import re
-from typing import Optional
-from urllib.parse import urlparse
 
 import phonenumbers
 import spacy
 from phonenumbers import PhoneNumberFormat
 from shared.models.contact import Contact
+from spacy.cli import download
+from spacy.language import Language
 
 from updater.updater.contactextraction.extraction_helper_functions import (
     add_missing_spaces,
     clean_street_house_number,
     contact_search_window,
-    dot_to_space,
-    get_german_legal_form,
     has_pre_excluded_term,
 )
 from updater.updater.contactextraction.validation_contact import (
     check_reasonable_city_name,
-    check_reasonable_company_name,
     validate_reasonable_person_name,
 )
 
-# load spacy news model for named entity recognition
-try:
-    nlp = spacy.load("de_core_news_md")
-except OSError:
+
+def get_german_nlp() -> Language:
+    """
+    Loads and returns the German spaCy language model.
+
+    The function tries to load the ``de_core_news_md`` model. If the model
+    is not installed, it will be downloaded automatically and then loaded.
+
+    Returns:
+        spacy.language.Language: The loaded German spaCy NLP pipeline.
+    """
     try:
-        nlp = spacy.load("de_core_news_sm")
+        nlp = spacy.load("de_core_news_md")
+        return nlp
     except OSError:
-        # blanc model
-        nlp = spacy.blank("de")
+        download("de_core_news_md")
+        nlp = spacy.load("de_core_news_md")
+        return nlp
+
 
 # regex pattern for zip code and city extraction
 ZIP_CODE_PATTERNS = [r"\b(?P<plz>\d{5})\s+(?P<city>[A-ZÄÖÜ][a-zäöüßÄÖÜ-]+)\b"]
@@ -106,17 +113,6 @@ PREFIX_STREET_RE = re.compile(
     r"\s+(?P<number>\d{1,4}[A-Za-z]?)",
     flags=re.IGNORECASE,
 )
-
-# legal company status regex
-LEGAL_FORM_PATTERN = r"(?:" + "|".join(get_german_legal_form()) + r")"
-
-# regex patterns for company name extraction
-COMPANY_NAME_PATTERNS = [
-    rf"\b([A-ZÄÖÜ][\w&ÄÖÜäöüß-]*(?:\s+[A-ZÄÖÜ][\w&ÄÖÜäöüß-]*){{0,3}})(?=\s+{LEGAL_FORM_PATTERN}\b)"
-]
-
-# list of most common domains to exclude from company name extraction
-DOMAINPARTS = ["de", "com", "org", "net", "info", "deutsche", "deutsches"]
 
 
 def extract_zip_code_and_city(content_clean: str, res: Contact) -> Contact:
@@ -196,6 +192,7 @@ def extract_street_housenumber_fallback(content_clean: str, res: Contact) -> Con
         Contact: updated with Street and 'No'
     """
     logging.info("Starting fallback extraction for street and house number")
+    nlp = get_german_nlp()
     doc = nlp(content_clean)
     found = False
 
@@ -237,10 +234,11 @@ def extract_contact_person(content_clean: str, res: Contact) -> Contact:
         res Contact: to populate with the person's name
 
     Returns:
-        Contact: Updated result with Kontakt populated, if found.
+        Contact: Updated result with contact populated, if found.
     """
     # use spacy for person recognition, if no match found for Company is contact name
     logging.info("Starting to extract contact person's name")
+    nlp = get_german_nlp()
     doc = nlp(content_clean)
     for ent in doc.ents:
         # entity label PER is person, example: Max Mustermann
@@ -261,96 +259,9 @@ def extract_contact_person(content_clean: str, res: Contact) -> Contact:
             if res.contact_partner:
                 logging.info(f"Extracted contact person's name: {name}")
                 return res
-    # use Company name as contact name if no match found for contact person name
-    logging.info("Falling back to use company name")
-    company = extract_company_name(content_clean)
-    if company:
-        res.contact_partner = company
-        logging.info(
-            f"No name was extracted - company name will be used as contact: {company}"
-        )
+    logging.info("No contact person found")
+    res.contact_partner = ""
     return res
-
-
-def extract_company_name(
-    content_clean: str, page_url: Optional[str] = None
-) -> str | None:
-    """
-    Extract the company's contact name from the text using regex patterns.
-
-    Args:
-        page_url: url to look up the company name by domain name.
-        content_clean (str): cleaned content from the page.
-    Returns:
-       str: company name if found, else None.
-    """
-    logging.info("Starting to extract company name")
-    # punctuation in company name becomes space
-    content_clean = dot_to_space(content_clean)
-    legal_re = LEGAL_FORM_PATTERN
-    cleaned = content_clean
-    counts = {}
-    for pattern in COMPANY_NAME_PATTERNS:
-        # search for company name, case-insensitive
-        for matched_content in re.finditer(pattern, cleaned, flags=re.IGNORECASE):
-            name = matched_content.group(1).strip()
-            parts = name.split()
-            if not check_reasonable_company_name(parts):
-                continue
-            if has_pre_excluded_term(name.lower()):
-                continue
-            # search for legal term to the right
-            tail = content_clean[matched_content.end() : matched_content.end() + 10]
-            if not re.match(rf"\s*{legal_re}\b", tail, flags=re.IGNORECASE):
-                continue
-            company_name_count = len(
-                re.findall(re.escape(name), cleaned, flags=re.IGNORECASE)
-            )
-            counts[name] = company_name_count
-
-    min_char_count: int = 3
-    filtered_counts = {
-        n: c
-        for n, c in counts.items()
-        if len(n) >= min_char_count
-        and not re.fullmatch(r"(co|gmbh|ag|kg|mbh|und|the|company)", n.strip().lower())
-    }
-
-    if filtered_counts:
-        # choose the most frequent company name match
-        com_name = max(filtered_counts, key=lambda n: (filtered_counts[n], len(n)))
-        logging.info("Returning the most frequent company name: %s", com_name)
-        return com_name
-    # fallback to domain name if no company name found
-    if page_url:
-        fallback = extract_name_from_domain(page_url)
-        logging.info(f"Company extracted with fallback: {fallback}")
-        return fallback
-    logging.warning("No company name could be extracted in general")
-    return None
-
-
-def extract_name_from_domain(page_url: str) -> Optional[str]:
-    """
-    Use the domain name to extract the company name.
-    Used as Fallback because domain is not always the correct company name.
-    Args:
-        page_url: url as string to extract the company name from the domain name.
-
-    Returns: company name as string or None if no company name found.
-    """
-    logging.info("Starting to extract company name from domain name")
-    # fallback to domain name if no company name found
-    if page_url:
-        host = urlparse(page_url).hostname or ""
-        # www.Germanit.com → ["www","Germanit","com"]
-        for domain_part in host.split("."):
-            modified_domain_part = domain_part.strip()
-            # check ony most common domains
-            if modified_domain_part and domain_part not in DOMAINPARTS:
-                return domain_part.capitalize()
-    logging.warning("No company name could be extracted from domain")
-    return None
 
 
 def extract_phone_number(content_clean: str, res: Contact) -> Contact:

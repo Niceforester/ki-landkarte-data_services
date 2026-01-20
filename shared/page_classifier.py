@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
 
+from shared.constants import MIN_IMPRINT_INDICATORS
 from shared.models.crawl_results import CrawlResult
 from shared.models.extractor_result import ExtractorResult
 from shared.models.page import Page
@@ -218,4 +219,105 @@ class PageClassifier:
                 logging.info("Page with impressum or imprint found with BeautifulSoup")
                 return page
         logging.warning("No impressum found for " + page.url)
+        return None
+
+    @staticmethod
+    def identify_imprint_page(page_url: str, content: str) -> bool:
+        """
+        Identify if a page is likely an imprint page.
+
+        Args:
+            page_url: URL of the page
+            content: Page content to analyze
+
+        Returns:
+            bool: True if page is likely an imprint page
+        """
+        # Check URL patterns
+        url_lower = page_url.lower()
+        imprint_url_patterns = [
+            "impressum",
+            "imprint",
+            "legal",
+            "kontakt",
+            "contact",
+            "about",
+            "ueber-uns",
+            "about-us",
+            "unternehmen",
+        ]
+
+        if any(pattern in url_lower for pattern in imprint_url_patterns):
+            logging.info("Imprint page identified via URL pattern")
+            return True
+
+        # Check content for imprint indicators
+        content_lower = content.lower()
+        imprint_indicators = [
+            "impressum",
+            "imprint",
+            "rechtliche hinweise",
+            "angaben gemäß",
+            "verantwortlich für den inhalt",
+            "handelsregister",
+            "registergericht",
+            "ustidnr",
+            "ust-id",
+            "amtsgericht",
+            "hrb",
+            "hra",
+        ]
+
+        indicator_count = sum(
+            1 for indicator in imprint_indicators if indicator in content_lower
+        )
+
+        is_imprint = indicator_count >= MIN_IMPRINT_INDICATORS
+        if is_imprint:
+            logging.info(
+                f"Imprint page identified via content indicators: {indicator_count} found"
+            )
+        return is_imprint
+
+    @staticmethod
+    def find_imprint_page(
+        pages: list[Page],
+    ) -> Page | None:
+        """
+        Find the imprint page from pages.
+
+        Args:
+            pages: Page objects representing pages
+
+        Returns:
+            Page object if imprint found
+        """
+        logging.info("Searching for imprint page in ExtractorResult")
+
+        # Check URLs for obvious imprint indicators
+        for page in pages:
+            url_lower = page.url.lower()
+            if any(
+                keyword in url_lower
+                for keyword in ["impressum", "imprint", "legal-notice"]
+            ):
+                logging.info(f"Found imprint page via URL: {page.url}")
+                return page
+
+        # Check content for imprint indicators
+        imprint_candidates = []
+        for page in pages:
+            if page.content and PageClassifier.identify_imprint_page(
+                page.url, page.content
+            ):
+                imprint_candidates.append(page)
+
+        if imprint_candidates:
+            # Return the first candidate
+            logging.info(
+                f"Found imprint page via content analysis: {imprint_candidates[0].url}"
+            )
+            return imprint_candidates[0]
+
+        logging.warning("No imprint page found")
         return None

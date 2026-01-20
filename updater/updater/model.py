@@ -19,20 +19,17 @@ from shared.page_classifier import PageClassifier
 from updater.updater.contactextraction.contact_extraction import (
     extract_contact_details_from_content,
 )
-from updater.updater.contactextraction.contact_extraction_utility import (
-    extract_company_name,
-)
 
 
 def create_updater_result(
-    extractor_result: ExtractorResult, llm_instance: LLMInterface
+    extractor_result: ExtractorResult, llm: LLMInterface
 ) -> UpdaterResult:
     """
     Create a complete UpdaterResult dictionary from an ExtractorResult.
 
     Args:
-        extractor_result (ExtractorResult): ExtractorResult for website
-        llm_instance (LLMInterface): Interface for query building and model interaction.
+        extractor_result dict: ExtractorResult for website
+        llm: LLMInterface for query building and model interaction.
 
     Returns:
         UpdaterResult: A populated `UpdaterResult` model containing validated
@@ -52,10 +49,6 @@ def create_updater_result(
         extractor_result = ExtractorResult(**extractor_result)
 
     pages = extractor_result.pages
-    all_content = " ".join(p.content or "" for p in pages)
-
-    # extract company name from content
-    company_name = extract_company_name(all_content, pages[0].url) or ""
 
     # classify url
     classifier = PageClassifier()
@@ -85,15 +78,18 @@ def create_updater_result(
         logging.warning("No contact page found")
 
     # description
-    desc: tuple = generate_description(pages, llm_instance)
+    desc: tuple = generate_description(pages, llm)
     desc_long: str = desc[0]
     desc_short: str = desc[1]
 
     # tags
-    tags: list[str] = generate_tags(pages, llm_instance)
+    tags: list[str] = generate_tags(pages, llm)
 
     # key facts
-    key_facts: list[str] = generate_keyfacts(pages, llm_instance)
+    key_facts: list[str] = generate_keyfacts(pages, llm)
+
+    # company name with legal form
+    company_name: str = generate_company_name(pages, llm) or ""
 
     logging.info("Content information was extracted")
 
@@ -322,6 +318,65 @@ def generate_keyfacts(pages: list[Page], llm_instance: LLMInterface) -> list[str
             pass
 
     return key_facts
+
+
+def generate_company_name(pages: list[Page], llm_instance: LLMInterface) -> str | None:
+    """Generates the prompt to extract company name with legal form
+
+    Args:
+        pages (list[Page]): Sub-Pages belonging to extractor result
+        llm_instance (LLMInterface): for query building and model interaction.
+
+    Returns:
+        str: payload from specified pages
+    """
+    logging.info(
+        "Starting LLM-based company name and legal form extraction from ExtractorResult"
+    )
+
+    imprint_page = PageClassifier.find_imprint_page(pages)
+
+    if imprint_page is None:
+        logging.warning("No imprint page found")
+        return None
+
+    company_name_spec = LLMTask(
+        name="company_name_task",
+        required_keywords={"Impressum", "Imprint", "Legal", "Company", "Firma"},
+        optional_keywords={
+            "Legal notice",
+            "About us",
+            "Über uns",
+            "Anschrift",
+        },
+        max_chars=10000,
+    )
+
+    llm_payload = create_payload(company_name_spec, [imprint_page])
+
+    try:
+        logging.info("Requesting Company Name...")
+        result: str = (
+            llm_instance.build_query(
+                task=PromptFactory.Task.COMPANY_NAME_AND_LEGAL_FORM,
+                payload=llm_payload,
+                schema={"company_name": "string"},
+            )
+            or ""
+        )
+
+        company_name = result.strip()
+
+        if not company_name or company_name.upper() == "NONE":
+            logging.warning("LLM did not return a valid company name")
+            return None
+
+        logging.info(f"Successfully extracted company name: {company_name}")
+        return company_name
+
+    except Exception as e:
+        logging.warning(f"LLM failed to generate Company Name: {e}")
+        return None
 
 
 def create_payload(specs: LLMTask, pages: list[Page]) -> str:

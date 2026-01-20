@@ -47,20 +47,3 @@ def check_reasonable_city_name(city: str) -> bool:
     if len(city) >= min_char and not re.search(r"\d", city):
         return True
     return False
-
-
-def check_reasonable_company_name(parts: list[str]) -> bool:
-    """Validates whether a given list of words forms a reasonable company name.
-
-    A valid company name must:
-      - Contain between 1 and 4 parts.
-
-    Args:
-        parts (list[str]): The list of company name parts (e.g., ["OpenAI", "Research"]).
-
-    Returns:
-        bool: True if the company name appears valid, False otherwise.
-    """
-
-    lower_bound, upper_bound = 1, 4
-    return lower_bound <= len(parts) <= upper_bound

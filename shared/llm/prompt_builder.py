@@ -259,6 +259,28 @@ class KeyFactsPromptBuilder(PromptBuilder):
         return ("schema", "payload")
 
 
+class CompanyNameAndLegalFormPromptBuilder(PromptBuilder):
+    """
+    Builder for company name and legal form prompt.
+    """
+
+    def template_name(self) -> str:
+        """
+        Returns the required template for company name and legal form generation prompt
+        Returns:
+            explicit template name task.j2
+        """
+        return "company_name_and_legal_form.j2"
+
+    def required_context(self) -> tuple[str, ...]:
+        """
+        Return the required context keys for content company name and legal form task Example, Schema and Payload
+        Returns:
+            Schema and Payload as tuple
+        """
+        return ("schema", "payload")
+
+
 class PromptFactory:
     """
     Create the appropriate builder/prompt for a given task name.
@@ -272,6 +294,7 @@ class PromptFactory:
         DESCRIPTION_SHORT = "description_short"
         TAGS = "tags"
         KEY_FACTS = "key_facts"
+        COMPANY_NAME_AND_LEGAL_FORM = "company_name_and_legal_form"
 
     # task's for which the llm has a pre-build prompt
     _TASK_REGISTRY: Dict[Task, Type[PromptBuilder]] = {
@@ -282,6 +305,7 @@ class PromptFactory:
         Task.DESCRIPTION_SHORT: DescriptionShortPromptBuilder,
         Task.TAGS: TagsPromptBuilder,
         Task.KEY_FACTS: KeyFactsPromptBuilder,
+        Task.COMPANY_NAME_AND_LEGAL_FORM: CompanyNameAndLegalFormPromptBuilder,
     }
 
     def __init__(self, template_dir: str) -> None:
