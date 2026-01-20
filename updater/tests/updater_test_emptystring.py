@@ -4,7 +4,6 @@ from unittest.mock import Mock
 
 from shared.models.extractor_result import ExtractorResult
 from shared.models.page import Page
-
 from updater.updater.model import create_updater_result
 
 

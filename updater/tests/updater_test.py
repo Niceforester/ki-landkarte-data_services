@@ -7,7 +7,6 @@ from shared.models.contact import Contact
 from shared.models.extractor_result import ExtractorResult
 from shared.models.llm_task import LLMTask
 from shared.models.page import Page
-
 from updater.updater.contactextraction.contact_extraction_utility import (
     extract_contact_person,
     extract_email,
@@ -270,8 +269,8 @@ class TestGenerateDescription(unittest.TestCase):
         generate_description(self.pages, self.mock_llm)
 
         # Extract actual payload sent to LLM
-        args, kwargs = self.mock_llm.build_query.call_args
-        payload = kwargs.get("payload", None)
+        _args, _kwargs = self.mock_llm.build_query.call_args
+        payload = _kwargs.get("payload", None)
 
         self.assertIsNotNone(payload)
         self.assertIn("About us page content", payload)

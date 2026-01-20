@@ -54,7 +54,6 @@ class PromptBuilder(ABC):
     def add_schema(self, schema: Mapping[str, str]) -> PromptBuilder:  # noqa
         """
         Define the target JSON schema.
-
         Args:
             schema: Mapping of field → description / datatype.
         Returns:
@@ -68,8 +67,8 @@ class PromptBuilder(ABC):
         Build a ` Prompt ` instance.
         Returns:
             Prompt instance with the built template
-        Raises ValueError:
-            if required context keys are missing
+        Raises:
+           ValueError if required context keys are missing
         """
         template = self._env.get_template(self._get_template_name())
         missing = [k for k in self.required_context() if k not in self._context]
@@ -151,46 +150,24 @@ class UrlClassificationPromptBuilder(PromptBuilder):
         return ("schema", "payload")
 
 
-class ValidationPromptBuilder(PromptBuilder):
-    """
-    Builder for consistency validation (regex vs. LLM).
-    """
-
-    def template_name(self) -> str:
-        """Return the template for validation prompt
-
-        Returns:
-             explicit template name task.j2
-        """
-        return "validation.j2"
-
-    def required_context(self) -> tuple[str, ...]:
-        """Return the required context keys for content validation task
-
-        Returns:
-            Payload and Regex Result as tuple
-        """
-        return ("payload", "regex_result")
-
-
 class DescriptionPromptBuilder(PromptBuilder):
     """
     Builder for company description long prompt.
     """
 
     def template_name(self) -> str:
-        """Return the template for description long prompt
-
+        """
+        Return the template
         Returns:
-            explicit template name task.j2
+            explicit template name description_long.j2
         """
         return "description_long.j2"
 
     def required_context(self) -> tuple[str, ...]:
-        """Return the required context keys for content description
-
+        """
+        Return the required context keys for content description Example Schema and Payload
         Returns:
-            Schema and Payload
+            Schema and Payload as tuple
         """
         return ("schema", "payload")
 
@@ -204,7 +181,7 @@ class DescriptionShortPromptBuilder(PromptBuilder):
         """Return the template for short description prompt
 
         Returns:
-             explicit template name task.j2
+            explicit template name task.j2
         """
         return "description_short.j2"
 
@@ -212,7 +189,7 @@ class DescriptionShortPromptBuilder(PromptBuilder):
         """Return the required context keys for content description task
 
         Returns:
-             Schema and Payload
+             Schema and Payload as tuple
         """
         return ("schema", "payload")
 
@@ -226,6 +203,7 @@ class TagsPromptBuilder(PromptBuilder):
         """Return the template for tag generation prompt
 
         Returns:
+            Schema, Payload and example as triple
             str: explicit template name task.j2
         """
         return "tags.j2"
@@ -239,6 +217,92 @@ class TagsPromptBuilder(PromptBuilder):
         return ("schema", "payload")
 
 
+class CompanyIrrelevanceScoring(PromptBuilder):
+    """
+    Builder for irrelevance scoring of company in the context of artificial intelligence.
+    """
+
+    def template_name(self) -> str:
+        """
+        Return the template name
+        Returns:
+            explicit template name irrelevance_scoring.j2
+        """
+        return "irrelevance_scoring.j2"
+
+    def required_context(self) -> tuple[str, ...]:
+        """
+        Return the required context keys for scoring Task Example Schema and Payload
+        Returns:
+            Schema and Payload as tuple
+        """
+        return ("schema", "payload")
+
+
+class KeyFactsPromptBuilder(PromptBuilder):
+    """Builder for company key facts prompt."""
+
+    def template_name(self) -> str:
+        """Return the template for key fact generation prompt
+
+        Returns:
+             str: explicit template name task.j2
+        """
+        return "key_facts.j2"
+
+    def required_context(self) -> tuple[str, ...]:
+        """Return the required context keys for key facts generation task
+
+        Returns:
+            Schema and Payload
+        """
+        return ("schema", "payload")
+
+
+class CompanyNameAndLegalFormPromptBuilder(PromptBuilder):
+    """
+    Builder for company name and legal form prompt.
+    """
+
+    def template_name(self) -> str:
+        """
+        Returns the required template for company name and legal form generation prompt
+        Returns:
+            explicit template name task.j2
+        """
+        return "company_name_and_legal_form.j2"
+
+    def required_context(self) -> tuple[str, ...]:
+        """
+        Return the required context keys for content company name and legal form task Example, Schema and Payload
+        Returns:
+            Schema and Payload as tuple
+        """
+        return ("schema", "payload")
+
+
+class CompanyRelevanceScoring(PromptBuilder):
+    """
+    Builder for relevance scoring of company in the context of artificial intelligence.
+    """
+
+    def template_name(self) -> str:
+        """
+        Return the template name
+        Returns:
+            explicit template name relevance_scoring.j2
+        """
+        return "relevance_scoring.j2"
+
+    def required_context(self) -> tuple[str, ...]:
+        """
+        Return the required context keys for scoring Task Example Schema and Payload
+        Returns:
+            Schema and Payload as tuple
+        """
+        return ("schema", "payload")
+
+
 class PromptFactory:
     """
     Create the appropriate builder/prompt for a given task name.
@@ -247,19 +311,25 @@ class PromptFactory:
     class Task(Enum):
         JSON_EXTRACTION = "json_extraction"
         URL_CLASSIFICATION = "url_classification"
-        VALIDATION = "validation"
         DESCRIPTION_LONG = "description_long"
         DESCRIPTION_SHORT = "description_short"
+        IRRELEVANCE_SCORING = "relevance_scoring"
         TAGS = "tags"
+        KEY_FACTS = "key_facts"
+        COMPANY_NAME_AND_LEGAL_FORM = "company_name_and_legal_form"
+        COMPANY_RELEVANCE_SCORING = "company_relevance_scoring"
 
     # task's for which the llm has a pre-build prompt
     _TASK_REGISTRY: Dict[Task, Type[PromptBuilder]] = {
         Task.JSON_EXTRACTION: JsonExtractionPromptBuilder,
         Task.URL_CLASSIFICATION: UrlClassificationPromptBuilder,
-        Task.VALIDATION: ValidationPromptBuilder,
         Task.DESCRIPTION_LONG: DescriptionPromptBuilder,
         Task.DESCRIPTION_SHORT: DescriptionShortPromptBuilder,
         Task.TAGS: TagsPromptBuilder,
+        Task.KEY_FACTS: KeyFactsPromptBuilder,
+        Task.IRRELEVANCE_SCORING: CompanyIrrelevanceScoring,
+        Task.COMPANY_NAME_AND_LEGAL_FORM: CompanyNameAndLegalFormPromptBuilder,
+        Task.COMPANY_RELEVANCE_SCORING: CompanyRelevanceScoring,
     }
 
     def __init__(self, template_dir: str) -> None:
