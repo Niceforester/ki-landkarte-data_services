@@ -12,7 +12,7 @@ from shared.models.page import Page
 from shared.page_classifier import PageClassifier
 
 import extractor.extractor.parser as parser_fail
-from extractor.extractor import company_scoring, data_extraction
+from extractor.extractor import company_scoring
 from extractor.extractor.data_extraction import extract_from_crawlresult, extract_tax_no
 from extractor.extractor.extract_utility import does_contain_central_germany_zip
 from extractor.extractor.parser import extract_plaintext
@@ -61,6 +61,20 @@ def test_extract_from_crawlresult_with_valid_data(
         None: Asserts expected values from extracted result.
     """
 
+    def fake_score_company_relevance(_payload: str) -> float:
+        """
+        Mock the function that scores the company relevance if they are relevant candidates.
+        Args:
+            _payload: fake payload
+        Returns: float 1.0 means relevant company
+
+        """
+        return 1.0
+
+    monkeypatch.setattr(
+        company_scoring, "score_company_relevance", fake_score_company_relevance
+    )
+
     def fake_score_company_irrelevance(_payload: str) -> IrrelevanceResult:
         """
         Mock of LLM irrelevance scoring function.
@@ -73,7 +87,7 @@ def test_extract_from_crawlresult_with_valid_data(
         return IrrelevanceResult(irrelevance_score=0.0)
 
     monkeypatch.setattr(
-        data_extraction, "score_company_irrelevance", fake_score_company_irrelevance
+        company_scoring, "score_company_irrelevance", fake_score_company_irrelevance
     )
 
     result = extract_from_crawlresult(kupper_crawl_result)
@@ -94,7 +108,9 @@ def test_extract_from_crawlresult_with_valid_data(
 
 @patch("extractor.extractor.data_extraction.get_company_id_by_tax_no")
 def test_extract_from_crawlresult_with_cid(
-    get_company_id_by_tax_no: AsyncMock, kupper_crawl_result: CrawlResult
+    get_company_id_by_tax_no: AsyncMock,
+    kupper_crawl_result: CrawlResult,
+    monkeypatch: MonkeyPatch,
 ) -> None:
     """
     Test extraction from a valid CrawlResult that includes
@@ -107,6 +123,19 @@ def test_extract_from_crawlresult_with_cid(
         None: Asserts expected values from extracted result.
     """
 
+    def fake_score_company_relevance(_payload: str) -> float:
+        """
+        Mock the function that scores the company relevance if they are relevant candidates.
+        Args:
+            _payload: fake payload
+        Returns: float 1.0 means relevant company
+
+        """
+        return 1.0
+
+    monkeypatch.setattr(
+        company_scoring, "score_company_relevance", fake_score_company_relevance
+    )
     get_company_id_by_tax_no.return_value = "123"
 
     result = extract_from_crawlresult(kupper_crawl_result)
@@ -133,6 +162,7 @@ def test_extract_from_crawlresult_without_cid(
     get_company_id_by_tax_no: AsyncMock,
     generate_cid: AsyncMock,
     kupper_crawl_result: CrawlResult,
+    monkeypatch: MonkeyPatch,
 ) -> None:
     """
     Test extraction from a valid CrawlResult that includes
@@ -146,6 +176,19 @@ def test_extract_from_crawlresult_without_cid(
         None: Asserts expected values from extracted result.
     """
 
+    def fake_score_company_relevance(_payload: str) -> float:
+        """
+        Mock the function that scores the company relevance if they are relevant candidates.
+        Args:
+            _payload: fake payload
+        Returns: float 1.0 means relevant company
+
+        """
+        return 1.0
+
+    monkeypatch.setattr(
+        company_scoring, "score_company_relevance", fake_score_company_relevance
+    )
     get_company_id_by_tax_no.return_value = None
     generate_cid.return_value = "123"
 
@@ -182,6 +225,20 @@ def test_extract_from_crawlresult_relevant_company(
         None: Asserts that an ExtractorResult is returned and no blacklist call is made.
     """
 
+    def fake_score_company_relevance(_payload: str) -> float:
+        """
+        Mock the function that scores the company relevance if they are relevant candidates.
+        Args:
+            _payload: fake payload
+        Returns: float 1.0 means relevant company
+
+        """
+        return 1.0
+
+    monkeypatch.setattr(
+        company_scoring, "score_company_relevance", fake_score_company_relevance
+    )
+
     # mock LLM scoring to return a "relevant" company
     def fake_score_company_irrelevance(_payload: str) -> IrrelevanceResult:
         """
@@ -196,7 +253,7 @@ def test_extract_from_crawlresult_relevant_company(
         return IrrelevanceResult(irrelevance_score=LLM_DECISION_THRESHOLD - 0.1)
 
     monkeypatch.setattr(
-        data_extraction, "score_company_irrelevance", fake_score_company_irrelevance
+        company_scoring, "score_company_irrelevance", fake_score_company_irrelevance
     )
 
     result = extract_from_crawlresult(kupper_crawl_result)
@@ -219,6 +276,19 @@ def test_extract_from_crawlresult_irrelevant_company(
     Returns:
         None: Asserts that no ExtractorResult is returned and the blacklist is called.
     """
+
+    def fake_score_company_relevance(_payload: str) -> float:
+        """
+        Mock the function that scores the company relevance if they are relevant candidates.
+        Args:
+            _payload: fake payload
+        Returns: float 1.0 means relevant company
+        """
+        return 1.0
+
+    monkeypatch.setattr(
+        company_scoring, "score_company_relevance", fake_score_company_relevance
+    )
 
     def fake_score_company_irrelevance(_payload: str) -> IrrelevanceResult:
         """
@@ -248,7 +318,7 @@ def test_extract_from_crawlresult_irrelevant_company(
     monkeypatch.setattr(
         company_scoring, "score_company_irrelevance", fake_score_company_irrelevance
     )
-    monkeypatch.setattr(data_extraction, "post_to_blacklist", fake_post_to_blacklist)
+    monkeypatch.setattr(company_scoring, "post_to_blacklist", fake_post_to_blacklist)
 
     result = extract_from_crawlresult(kupper_crawl_result)
     assert result is None
@@ -264,6 +334,19 @@ def test_extract_from_crawlresult_without_tax_no_send_to_blacklist(
         monkeypatch: monkeypatching fixture
     """
     called: dict[str, Optional[str]] = {"url": None, "llm_called": None}
+
+    def fake_score_company_relevance(_payload: str) -> float:
+        """
+        Mock the function that scores the company relevance if they are relevant candidates.
+        Args:
+            _payload: fake payload
+        Returns: float 1.0 means relevant company
+        """
+        return 1.0
+
+    monkeypatch.setattr(
+        company_scoring, "score_company_relevance", fake_score_company_relevance
+    )
 
     async def fake_post_to_blacklist(url: str) -> None:
         """
@@ -286,8 +369,8 @@ def test_extract_from_crawlresult_without_tax_no_send_to_blacklist(
         called["llm_called"] = "called"
         return IrrelevanceResult(irrelevance_score=1)
 
-    monkeypatch.setattr(data_extraction, "post_to_blacklist", fake_post_to_blacklist)
-    monkeypatch.setattr(data_extraction, "score_company_irrelevance", fail_llm_call)
+    monkeypatch.setattr(company_scoring, "post_to_blacklist", fake_post_to_blacklist)
+    monkeypatch.setattr(company_scoring, "score_company_irrelevance", fail_llm_call)
 
     result = extract_from_crawlresult(kupper_crawl_result)
 
@@ -320,6 +403,15 @@ def test_extract_from_crawlresult_new_company_llm_relevant_no_blacklist(
 
     called: dict[str, Optional[str]] = {"url": None}
 
+    def fake_score_company_relevance(_payload: str) -> float:
+        """
+        Mock the function that scores the company relevance if they are relevant candidates.
+        Args:
+            _payload: fake payload
+        Returns: float 1.0 means relevant company
+        """
+        return 1.0
+
     async def fake_post_to_blacklist(url: str) -> None:
         """
         Mock call to post_to_blacklist. Stores url to validate call.
@@ -342,8 +434,11 @@ def test_extract_from_crawlresult_new_company_llm_relevant_no_blacklist(
         """
         return IrrelevanceResult(irrelevance_score=LLM_DECISION_THRESHOLD - 0.01)
 
-    monkeypatch.setattr(data_extraction, "post_to_blacklist", fake_post_to_blacklist)
-    monkeypatch.setattr(data_extraction, "score_company_irrelevance", fake_score)
+    monkeypatch.setattr(company_scoring, "post_to_blacklist", fake_post_to_blacklist)
+    monkeypatch.setattr(company_scoring, "score_company_irrelevance", fake_score)
+    monkeypatch.setattr(
+        company_scoring, "score_company_relevance", fake_score_company_relevance
+    )
 
     result = extract_from_crawlresult(kupper_crawl_result)
 
@@ -363,6 +458,19 @@ def test_extract_from_crawlresult_post_company_to_blacklist(
     Returns:
         None: Asserts that no ExtractorResult is returned and the blacklist is called.
     """
+
+    def fake_score_company_relevance(_payload: str) -> float:
+        """
+        Mock the function that scores the company relevance if they are relevant candidates.
+        Args:
+            _payload: fake payload
+        Returns: float 0.5 means not a relevant company
+        """
+        return 0.5
+
+    monkeypatch.setattr(
+        company_scoring, "score_company_relevance", fake_score_company_relevance
+    )
 
     def fake_score_company_irrelevance(_payload: str) -> IrrelevanceResult:
         """
@@ -390,9 +498,9 @@ def test_extract_from_crawlresult_post_company_to_blacklist(
         called["url"] = url
 
     monkeypatch.setattr(
-        data_extraction, "score_company_irrelevance", fake_score_company_irrelevance
+        company_scoring, "score_company_irrelevance", fake_score_company_irrelevance
     )
-    monkeypatch.setattr(data_extraction, "post_to_blacklist", fake_post_to_blacklist)
+    monkeypatch.setattr(company_scoring, "post_to_blacklist", fake_post_to_blacklist)
 
     result = extract_from_crawlresult(kupper_crawl_result)
     assert result is None
@@ -411,6 +519,19 @@ def test_no_blacklist_not_relevant_company(
     Returns:
         None: Asserts that no ExtractorResult is returned and the blacklist is called.
     """
+
+    def fake_score_company_relevance(_payload: str) -> float:
+        """
+        Mock the function that scores the company relevance if they are relevant candidates.
+        Args:
+            _payload: fake payload
+        Returns: float 0.5 means not a relevant company
+        """
+        return 0.5
+
+    monkeypatch.setattr(
+        company_scoring, "score_company_relevance", fake_score_company_relevance
+    )
 
     def fake_score_company_irrelevance(_payload: str) -> IrrelevanceResult:
         """
@@ -434,14 +555,14 @@ def test_no_blacklist_not_relevant_company(
         return False
 
     monkeypatch.setattr(
-        data_extraction, "score_company_irrelevance", fake_score_company_irrelevance
+        company_scoring, "score_company_irrelevance", fake_score_company_irrelevance
     )
     monkeypatch.setattr(
-        data_extraction, "is_relevant_candidate", relevant_company_check
+        company_scoring, "is_relevant_candidate", relevant_company_check
     )
 
     monkeypatch.setattr(
-        data_extraction, "score_company_irrelevance", fake_score_company_irrelevance
+        company_scoring, "score_company_irrelevance", fake_score_company_irrelevance
     )
     called: dict[str, Optional[str]] = {"url": None}
     result = extract_from_crawlresult(kupper_crawl_result)
@@ -461,6 +582,19 @@ def test_no_blacklist_relevant_company(
     Returns:
         None: Asserts that no ExtractorResult is returned and the blacklist is called.
     """
+
+    def fake_score_company_relevance(_payload: str) -> float:
+        """
+        Mock the function that scores the company relevance if they are relevant candidates.
+        Args:
+            _payload: fake payload
+        Returns: float 1.0 means relevant company
+        """
+        return 1.0
+
+    monkeypatch.setattr(
+        company_scoring, "score_company_relevance", fake_score_company_relevance
+    )
 
     def fake_score_company_irrelevance(_payload: str) -> IrrelevanceResult:
         """
