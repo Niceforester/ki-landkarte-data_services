@@ -16,28 +16,30 @@ class LLMInterface(ABC):
         """Generic interface for LLMs used to update the CompanyModel.
 
         Concrete implementations (e.g., Gemini, Mistral) must subclass this interface.
-
-        Args:
-            _usage_log (List[Dict[str, Any]]): Internal log of model usage events.
         """
         self._usage_log: List[Dict[str, Any]] = []
 
     @abstractmethod
     def query(self, prompt: str) -> str | None:
         """
-        send prompt to LLM and return response
-        Args: prompt: task input for LLM
-              temperature float: set temperature for model default ist 0.2 for natural response
-        Return str: model response for given prompt
+        abstract method to send prompt to LLM and return response
+        Args:
+             prompt: task input for LLM
+        Returns:
+            model response for given prompt
+        Raises:
+            NotImplementedError: if method is not implemented in concrete class
         """
         raise NotImplementedError
 
     def log_llm_usage(self, tokens: int, success: bool) -> None:
         """
         log usage of model in the usage log for cost and request tracking
-        Args: tokens int: length of response
-              success bool: true if response is valid
-        Returns: key if found else None
+        Args:
+            tokens int length of response
+            success bool true if response is valid
+        Returns:
+            key if found else None
         """
         entry = {
             "time": datetime.now().isoformat(timespec="seconds"),

@@ -6,7 +6,7 @@ from datetime import datetime
 from shared.constants import MAX_KEY_FACTS_LENGTH, MAX_TAG_LENGTH
 from shared.llm.instances.mistral_api import MistralLlmInstance
 from shared.llm.llm_interface import LLMInterface
-from shared.llm.page_selection import PagePicker, UrlClassifierStrategy
+from shared.llm.page_selection import create_payload
 from shared.llm.prompt_builder import PromptFactory
 from shared.models.contact import Contact
 from shared.models.extractor_result import ExtractorResult
@@ -377,29 +377,6 @@ def generate_company_name(pages: list[Page], llm_instance: LLMInterface) -> str 
     except Exception as e:
         logging.warning(f"LLM failed to generate Company Name: {e}")
         return None
-
-
-def create_payload(specs: LLMTask, pages: list[Page]) -> str:
-    """Creates payload from specified pages for task
-
-    Args:
-        specs (LLMTask): specified pages to be used as payload in LLM Task
-        pages (list[Page]): pages of Extractor Result
-
-    Returns:
-        str: payload from specified pages
-    """
-    # instances of url classifier and page picker
-    page_picker = PagePicker([UrlClassifierStrategy()])
-
-    # create payload for description
-    desc_pages = page_picker.pick(pages, specs)
-
-    # with separators ---- helps model with working in order
-    payload = "\n\n---\n\n".join(p.content for p in desc_pages)
-    logging.info(f"payload has length: {len(payload)} chars")
-
-    return payload
 
 
 def validate_extractor_result(

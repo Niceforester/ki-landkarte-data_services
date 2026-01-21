@@ -83,7 +83,7 @@ async def extractor_worker_function(input_str: str) -> str | None:
                 logging.error(f"Failed to delete CrawlResult: {e}")
 
 
-def main() -> None:
+def main() -> None:  # noqa: PLR0912, PLR0915
     """Main entry point for the extractor service.
 
     This function either:
@@ -118,20 +118,21 @@ def main() -> None:
     setup_logger()
 
     logging.info("Extractor service started")
-
     if args.file is not None:
         try:
             with open(args.file, "r", encoding="utf-8") as f:
                 data = f.read()
-            crawl_result: CrawlResult = CrawlResult.model_validate_json(data)
+                # only extract if crawl_result is a valid json
+                crawl_result: CrawlResult = CrawlResult.model_validate_json(data)
 
-            # only extract if crawl_result is a valid json
             if crawl_result:
-                logging.info("Starting extraction process...")
-                result = extract_from_crawlresult(crawl_result)
+                logging.info("Starting extraction from CrawlResult...")
+                result: ExtractorResult | None = extract_from_crawlresult(crawl_result)
 
-                if not result:
-                    logging.warning("CrawlResult is empty")
+                if result is None:
+                    logging.warning(
+                        "CrawlResult is empty or misses data like imprint, tax number or Company is not relevant for the project"
+                    )
                     return None
 
                 extractor_result_json = result.model_dump(mode="json")
@@ -146,29 +147,24 @@ def main() -> None:
                 # save in .json file
                 with open(target_file, "w", encoding="utf-8") as f:
                     json.dump(extractor_result_json, f, indent=2, ensure_ascii=False)
+                logging.info(f"Wrote extracted results to {target_file}")
 
                 if args.use_api:
                     logging.info("Uploading extractor results to API...")
-                    reference_object_response: ReferenceObject | None = asyncio.run(
+                    ref_result: ReferenceObject | None = asyncio.run(
                         post_extractor_result(result)
                     )
-
-                    if reference_object_response is None:
+                    if ref_result is None:
+                        logging.info("No new result posted to API")
+                    else:
                         logging.info(
-                            f"ExtractorResult with cid {result.cid} has no new content."
+                            f"Collected and posted reference to API: {ref_result}"
                         )
-                        return None
-
-                    logging.info(
-                        f"Collected and posted reference to API: {reference_object_response}"
-                    )
-
-                logging.info(f"Extraction succeeded for {target_file}")
+                    logging.info(f"Extraction succeeded for {target_file}")
         except JSONDecodeError as e:
             logging.error(f"Error reading JSON: {e}")
         except Exception as e:
             logging.error(f"Error: {e}")
-
     else:
         logging.info("RabbitMQ asynchronous worker loop started")
         asyncio.run(

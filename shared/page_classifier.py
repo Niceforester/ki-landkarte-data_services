@@ -195,12 +195,12 @@ class PageClassifier:
         """
         for page in crawl.pages:  # check URL
             if "impressum" in page.url.lower() or "imprint" in page.url.lower():
-                logging.info(f"Found impressum page: {page.url}")
+                logging.info(f"Found imprint page: {page.url}")
                 return page
 
         # alternatively use BeautifulSoup to analyze the headings, titles
+        logging.info("Using BeautifulSoup to search for imprint")
         for page in crawl.pages:
-            logging.info("Using BeautifulSoup to search for imprint")
             soup = BeautifulSoup(page.content, "html.parser")
             title = soup.title.string if soup.title and soup.title.string else ""
             headings = " ".join(h.get_text() for h in soup.find_all(["h1", "h2"]))
@@ -216,9 +216,9 @@ class PageClassifier:
                 impressum_text = impressum.get_text()
             content = f"{title} {headings} {impressum_text}".lower()
             if "impressum" in content or "imprint" in content:
-                logging.info("Page with impressum or imprint found with BeautifulSoup")
+                logging.info("Page with imprint found with BeautifulSoup")
                 return page
-        logging.warning("No impressum found for " + page.url)
+        logging.warning("No imprint found for " + page.url)
         return None
 
     @staticmethod

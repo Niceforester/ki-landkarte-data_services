@@ -58,7 +58,6 @@ def extract_plaintext_lxml(raw_html: str) -> str:
       etree.ParserError: If HTML parsing fails.
       ValueError: If the provided HTML cannot be processed.
     """
-    logging.info("Extracting plain-text from HTML using lxml has started...")
     try:
         root = html.fromstring(raw_html)
     except (etree.ParserError, ValueError):

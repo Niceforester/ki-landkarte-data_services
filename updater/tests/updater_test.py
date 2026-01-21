@@ -259,7 +259,7 @@ class TestGenerateDescription(unittest.TestCase):
     def test_generate_description_payload_content(self) -> None:
         """
         Ensure the payload sent to LLM contains page content.
-        This checks whether create_payload() worked correctly.
+        This checks whether build_payload() worked correctly.
         """
         self.mock_llm.build_query.return_value = "dummy"
 
@@ -346,7 +346,7 @@ class TestGenerateTags(unittest.TestCase):
 
 
 class TestCreatePayload(unittest.TestCase):
-    """Unit tests for the function `create_payload`."""
+    """Unit tests for the function `build_payload`."""
 
     def setUp(self) -> None:
         """Creates an example list of Pages and an LLMTask object."""

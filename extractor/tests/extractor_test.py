@@ -1,27 +1,28 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Optional
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from _pytest.monkeypatch import MonkeyPatch
 from lxml.etree import ParserError
+from shared.constants import LLM_DECISION_THRESHOLD
 from shared.models.crawl_results import CrawlResult
+from shared.models.irrelevance_result import IrrelevanceResult
 from shared.models.page import Page
+from shared.page_classifier import PageClassifier
 
 import extractor.extractor.parser as parser_fail
+from extractor.extractor import data_extraction
 from extractor.extractor.data_extraction import extract_from_crawlresult, extract_tax_no
 from extractor.extractor.extract_utility import does_contain_central_germany_zip
 from extractor.extractor.parser import extract_plaintext
 
 
-def test_extract_from_crawlresult_with_valid_data() -> None:
+@pytest.fixture
+def kupper_crawl_result() -> CrawlResult:
     """
-    Test extraction from a valid CrawlResult that includes
-    an imprint page and a central german postal code.
-    Args:
-        None
-
-    Returns:
-        None: Asserts expected values from extracted result.
+    Fixture function to create a complete kupper crawl result.
+    Returns: CrawlResult for Kupper
     """
     html = """
     <html>
@@ -35,8 +36,7 @@ def test_extract_from_crawlresult_with_valid_data() -> None:
       </body>
     </html>
     """
-
-    crawl = CrawlResult(
+    return CrawlResult(
         tld="www.kupper-it.com",
         pages=[
             Page(
@@ -47,15 +47,42 @@ def test_extract_from_crawlresult_with_valid_data() -> None:
         ],
     )
 
-    result = extract_from_crawlresult(crawl)
+
+def test_extract_from_crawlresult_with_valid_data(
+    monkeypatch: MonkeyPatch, kupper_crawl_result: CrawlResult
+) -> None:
+    """
+    Test extraction from a valid CrawlResult that includes
+    an imprint page and a central german postal code.
+    Args:
+        monkeypatch: monkeypatching fixture
+        kupper_crawl_result: CrawlResult fixture
+    Returns:
+        None: Asserts expected values from extracted result.
+    """
+
+    def fake_score_company_irrelevance(_payload: str) -> IrrelevanceResult:
+        """
+        Mock of LLM irrelevance scoring function.
+        Args:
+            _payload: llm payload
+
+        Returns: RelevanceResult with low irrelevance_score which means relevant
+
+        """
+        return IrrelevanceResult(irrelevance_score=0.0)
+
+    monkeypatch.setattr(
+        data_extraction, "score_company_irrelevance", fake_score_company_irrelevance
+    )
+
+    result = extract_from_crawlresult(kupper_crawl_result)
     assert result is not None
 
     assert isinstance(result.cid, str)
-
     assert isinstance(result.tax_no, str)
     assert isinstance(result.pages, list)
     assert len(result.pages) == 1
-
     page = result.pages[0]
 
     # content test
@@ -66,43 +93,23 @@ def test_extract_from_crawlresult_with_valid_data() -> None:
 
 
 @patch("extractor.extractor.data_extraction.get_company_id_by_tax_no")
-def test_extract_from_crawlresult_with_cid(get_company_id_by_tax_no: AsyncMock) -> None:
+def test_extract_from_crawlresult_with_cid(
+    get_company_id_by_tax_no: AsyncMock, kupper_crawl_result: CrawlResult
+) -> None:
     """
     Test extraction from a valid CrawlResult that includes
-    an imprint page and a central german postal code.s
+    an imprint page and a central german postal code.
     Args:
-        None
+        get_company_id_by_tax_no: Magic Mock for cid lookup function
+        kupper_crawl_result: CrawlResult fixture
 
     Returns:
         None: Asserts expected values from extracted result.
     """
-    html = """
-    <html>
-      <head><title>Impressum</title></head>
-      <body>
-        <p>Firma: Kupper IT GmbH</p>
-        <p>Adresse: Prager Straße 15</p>
-        <p>04109 Leipzig</p>
-        <p>USt-ID: DE123456789</p>
-        <p>Branche: IT-Dienstleistungen</p>
-      </body>
-    </html>
-    """
 
     get_company_id_by_tax_no.return_value = "123"
 
-    crawl = CrawlResult(
-        tld="www.kupper-it.com",
-        pages=[
-            Page(
-                url="https://www.kupper-it.com/impressum",
-                date=datetime.fromisoformat("2025-06-12T17:45:50"),
-                content=html,
-            )
-        ],
-    )
-
-    result = extract_from_crawlresult(crawl)
+    result = extract_from_crawlresult(kupper_crawl_result)
     assert result is not None
 
     assert isinstance(result.cid, str)
@@ -111,7 +118,6 @@ def test_extract_from_crawlresult_with_cid(get_company_id_by_tax_no: AsyncMock) 
     assert isinstance(result.tax_no, str)
     assert isinstance(result.pages, list)
     assert len(result.pages) == 1
-
     page = result.pages[0]
 
     # content test
@@ -124,54 +130,33 @@ def test_extract_from_crawlresult_with_cid(get_company_id_by_tax_no: AsyncMock) 
 @patch("extractor.extractor.data_extraction.get_company_id_by_tax_no")
 @patch("extractor.extractor.data_extraction.generate_cid")
 def test_extract_from_crawlresult_without_cid(
-    get_company_id_by_tax_no: AsyncMock, generate_cid: AsyncMock
+    get_company_id_by_tax_no: AsyncMock,
+    generate_cid: AsyncMock,
+    kupper_crawl_result: CrawlResult,
 ) -> None:
     """
     Test extraction from a valid CrawlResult that includes
     an imprint page and a central german postal code.s
     Args:
-        None
+        get_company_id_by_tax_no: Magic Mock for cid lookup function
+        generate_cid: Magic Mock for cid generation function
+        kupper_crawl_result: CrawlResult fixture
 
     Returns:
         None: Asserts expected values from extracted result.
-    """
-    html = """
-    <html>
-      <head><title>Impressum</title></head>
-      <body>
-        <p>Firma: Kupper IT GmbH</p>
-        <p>Adresse: Prager Straße 15</p>
-        <p>04109 Leipzig</p>
-        <p>USt-ID: DE123456789</p>
-        <p>Branche: IT-Dienstleistungen</p>
-      </body>
-    </html>
     """
 
     get_company_id_by_tax_no.return_value = None
     generate_cid.return_value = "123"
 
-    crawl = CrawlResult(
-        tld="www.kupper-it.com",
-        pages=[
-            Page(
-                url="https://www.kupper-it.com/impressum",
-                date=datetime.fromisoformat("2025-06-12T17:45:50"),
-                content=html,
-            )
-        ],
-    )
-
-    result = extract_from_crawlresult(crawl)
+    result = extract_from_crawlresult(kupper_crawl_result)
     assert result is not None
 
     assert isinstance(result.cid, str)
     assert result.cid == "123"
-
     assert isinstance(result.tax_no, str)
     assert isinstance(result.pages, list)
     assert len(result.pages) == 1
-
     page = result.pages[0]
 
     # content test
@@ -179,6 +164,232 @@ def test_extract_from_crawlresult_without_cid(
     assert "04109" in page.content
     assert "Leipzig" in page.content
     assert "DE123456789" in result.tax_no or "DE123456789" in page.content
+
+
+def test_extract_from_crawlresult_relevant_company(
+    monkeypatch: MonkeyPatch, kupper_crawl_result: CrawlResult
+) -> None:
+    """
+    Test extraction if the LLM classifies the company as relevant.
+    The mocked relevance scoring returns a low relevance_score so that the
+    company is treated as relevant for the project and not added to the blacklist.
+
+    Args:
+        monkeypatch: monkeypatching fixture
+        kupper_crawl_unklarheitenresult: CrawlResult fixture
+
+    Returns:
+        None: Asserts that an ExtractorResult is returned and no blacklist call is made.
+    """
+
+    # mock LLM scoring to return a "relevant" company
+    def fake_score_company_irrelevance(_payload: str) -> IrrelevanceResult:
+        """
+        Mock function to return a "relevant" company.
+        Args:
+        _payload: llm Payload
+        Returns:
+        relevant company score
+        """
+        # relevance_score below threshold -> relevant
+        return IrrelevanceResult(irrelevance_score=LLM_DECISION_THRESHOLD - 0.1)
+
+    monkeypatch.setattr(
+        data_extraction, "score_company_irrelevance", fake_score_company_irrelevance
+    )
+
+    result = extract_from_crawlresult(kupper_crawl_result)
+
+    assert result is not None
+    assert result.tax_no == "DE123456789"
+    assert result.cid is not None
+    assert len(result.pages) == 1
+
+
+def test_extract_from_crawlresult_irrelevant_company(
+    monkeypatch: MonkeyPatch, kupper_crawl_result: CrawlResult
+) -> None:
+    """
+    Test extraction when the LLM classifies the company as not relevant.
+    Args:
+        monkeypatch: monkeypatching fixture
+        kupper_crawl_result: CrawlResult fixture
+
+    Returns:
+        None: Asserts that no ExtractorResult is returned and the blacklist is called.
+    """
+
+    def fake_score_company_irrelevance(_payload: str) -> IrrelevanceResult:
+        """
+        Mock function to return a "not relevant" company.
+        Args:
+            _payload: mocked llm payload
+
+        Returns: RelevanceResult Threshold > LLM_DECISION_THRESHOLD
+        """
+        # relevance_score above threshold -> not relevant
+        return IrrelevanceResult(irrelevance_score=LLM_DECISION_THRESHOLD + 0.1)
+
+    called: dict[str, Optional[str]] = {"url": None}
+
+    async def fake_post_to_blacklist(url: str) -> None:
+        """
+        Mock call to post_to_blacklist with the URL of the non-relevant company.
+
+        Args:
+            url: company URL
+
+        Returns:
+            None
+        """
+        called["url"] = url
+
+    monkeypatch.setattr(
+        data_extraction, "score_company_irrelevance", fake_score_company_irrelevance
+    )
+    monkeypatch.setattr(data_extraction, "post_to_blacklist", fake_post_to_blacklist)
+
+    result = extract_from_crawlresult(kupper_crawl_result)
+    assert result is None
+    assert called["url"] == "www.kupper-it.com"
+
+
+def test_extract_from_crawlresult_without_tax_no_send_to_blacklist(
+    monkeypatch: MonkeyPatch, kupper_crawl_result: CrawlResult
+) -> None:
+    """
+    Test extraction when imprint exists but no tax number is present.
+    Args:
+        monkeypatch: monkeypatching fixture
+    """
+    called: dict[str, Optional[str]] = {"url": None, "llm_called": None}
+
+    async def fake_post_to_blacklist(url: str) -> None:
+        """
+        Mock call to post_to_blacklist
+        Args:
+            url: company url
+        """
+        called["url"] = url
+
+    def fail_llm_call(_payload: str) -> IrrelevanceResult:
+        """
+        Mock scoring to ensure LLM is not called in this path.
+
+        Args:
+            _payload: llm payload
+
+        Returns:
+            IrrelevanceResult: pydantic model
+        """
+        called["llm_called"] = "called"
+        return IrrelevanceResult(irrelevance_score=1)
+
+    monkeypatch.setattr(data_extraction, "post_to_blacklist", fake_post_to_blacklist)
+    monkeypatch.setattr(data_extraction, "score_company_irrelevance", fail_llm_call)
+
+    result = extract_from_crawlresult(kupper_crawl_result)
+
+    assert result is None
+    assert called["url"] == "www.kupper-it.com"
+    assert called["llm_called"] == "called"
+
+
+@patch("extractor.extractor.data_extraction.get_company_id_by_tax_no")
+@patch("extractor.extractor.data_extraction.generate_cid")
+def test_extract_from_crawlresult_new_company_llm_relevant_no_blacklist(
+    get_company_id_by_tax_no: "AsyncMock",
+    generate_cid: "AsyncMock",
+    monkeypatch: MonkeyPatch,
+    kupper_crawl_result: CrawlResult,
+) -> None:
+    """
+    Test extraction when CID lookup fails and LLM finds company to be relevant.
+
+    Args:
+        get_company_id_by_tax_no: mocked CID lookup
+        generate_cid: mocked CID generation
+        monkeypatch: monkeypatching fixture
+
+    Returns:
+        None: Asserts that no blacklist call happens and result is returned.
+    """
+    get_company_id_by_tax_no.return_value = None
+    generate_cid.return_value = "new-123"
+
+    called: dict[str, Optional[str]] = {"url": None}
+
+    async def fake_post_to_blacklist(url: str) -> None:
+        """
+        Mock call to post_to_blacklist. Stores url to validate call.
+        Args:
+            url: company url
+        Returns:
+            None
+        """
+        called["url"] = url
+
+    def fake_score(_payload: str) -> IrrelevanceResult:
+        """
+        Mock scoring to return relevant company (score below threshold).
+
+        Args:
+            _payload: llm payload
+
+        Returns:
+            IrrelevanceResult: relevant score below threshold
+        """
+        return IrrelevanceResult(irrelevance_score=LLM_DECISION_THRESHOLD - 0.01)
+
+    monkeypatch.setattr(data_extraction, "post_to_blacklist", fake_post_to_blacklist)
+    monkeypatch.setattr(data_extraction, "score_company_irrelevance", fake_score)
+
+    result = extract_from_crawlresult(kupper_crawl_result)
+
+    assert result is not None
+    assert called["url"] is None
+
+
+def test_imprint_in_title() -> None:
+    """
+    test should detect the word “Impressum” in the example page title
+    in an HTML `<title>` tag
+    Args:
+        None
+
+    Returns:
+        None: Asserts that `find_imprint_in_crawlresult` returns a non-None result.
+    """
+    page = Page(
+        url="https://company.com/about",
+        date=datetime.fromisoformat("2025-06-12T17:45:50"),
+        content="<html><head><title>Impressum</title></head><body></body></html>",
+    )
+    crawl = CrawlResult(tld="example.com", pages=[page])
+    classifier = PageClassifier()
+    result = classifier.find_imprint_page_from_crawl_result(crawl)
+    assert result is not None
+
+
+def test_imprint_in_headings() -> None:
+    """
+    tests if “Impressum” is found in HTML headings tags
+    Args:
+        None
+
+    Returns:
+        None: Asserts that `find_imprint_in_crawlresult` returns a non-None result.
+    """
+    page = Page(
+        url="https://kupper.com/about",
+        date=datetime.fromisoformat("2025-06-12T17:45:50"),
+        content="<html><body><h1>Unser Impressum</h1></body></html>",
+    )
+    crawl = CrawlResult(tld="example.com", pages=[page])
+    classifier = PageClassifier()
+    result = classifier.find_imprint_page_from_crawl_result(crawl)
+    assert crawl
+    assert result is not None
 
 
 def test_extract_plaintext_lxml_path() -> None:

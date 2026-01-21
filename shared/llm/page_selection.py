@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from typing import Protocol
 
 from shared.models.llm_task import LLMTask
@@ -90,3 +91,26 @@ class PagePicker:
             total += snippet_len
             selected.append(page)
         return selected
+
+
+def create_payload(specs: LLMTask, pages: list[Page]) -> str:
+    """Creates payload from specified pages for task
+
+    Args:
+        specs (LLMTask): specified pages to be used as payload in LLM Task
+        pages (list[Page]): pages of Extractor Result
+
+    Returns:
+        str: payload from specified pages
+    """
+    # instances of url classifier and page picker
+    page_picker = PagePicker([UrlClassifierStrategy()])
+
+    # create payload for description
+    desc_pages = page_picker.pick(pages, specs)
+
+    # with separators ---- helps model with working in order
+    payload = "\n\n---\n\n".join(p.content for p in desc_pages)
+    logging.info(f"payload has length: {len(payload)} chars")
+
+    return payload

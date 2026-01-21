@@ -5,6 +5,7 @@ from http import HTTPStatus
 import requests
 from requests.exceptions import ConnectionError, Timeout
 
+from shared.constants import TIMEOUT
 from shared.models.crawl_results import CrawlResult
 from shared.models.extractor_result import ExtractorResult
 from shared.models.reference_object import ReferenceObject
@@ -12,7 +13,6 @@ from shared.models.updater_result import UpdaterResult
 
 # Base configuration
 BASE_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000")
-TIMEOUT = 10
 
 
 async def post_crawl_result(crawl_result: CrawlResult) -> ReferenceObject:
@@ -128,6 +128,30 @@ async def post_updater_result(updater_result: UpdaterResult) -> ReferenceObject:
         return reference_object
     except Timeout as e:
         logging.error(f"Network error contacting {url}: {e}")
+        raise e
+    except ConnectionError as e:
+        logging.error(f"Network error contacting {url}: {e}")
+        raise e
+
+
+async def post_to_blacklist(company_url: str) -> None:
+    """Post a company url to the BlackList
+    Args:
+        company_url: url to be posted to BlackList
+    """
+    url: str = f"{BASE_URL}/data/blacklist"
+    logging.info(f"Posting {company_url} to BlackList...")
+    try:
+        res = requests.post(
+            url,
+            data=company_url,
+            headers={"Content-Type": "text/plain"},
+            timeout=TIMEOUT,
+        )
+        res.raise_for_status()
+        return None
+    except Timeout as e:
+        logging.error(f"Timeout error contacting {url}: {e}")
         raise e
     except ConnectionError as e:
         logging.error(f"Network error contacting {url}: {e}")
