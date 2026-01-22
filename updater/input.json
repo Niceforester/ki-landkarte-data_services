@@ -1,17 +1,47 @@
 {
-  "cid": "ffce3a24-ab4b-423d-b96c-672d4888009d",
-  "tax_no": "DE813788050",
-  "pages": [
+  "cid": "str",
+  "tax_no": "str",
+  "urls": {
+    "main": "str",
+    "career": "str",
+    "news": "str"
+  },
+  "logo": "str",
+  "name": "str",
+  "tags": [
+    "str"
+  ],
+  "description_long": "str",
+  "description_short": "str",
+  "use_cases": [
     {
-      "url": "https://www.kupper-it.com/",
-      "date": "2025-06-17T00:43:00",
-      "content": "Wir entwickeln KI-Systeme für die Industrie..."
-    },
+      "title": "str",
+      "description": "str",
+      "references": [
+        {
+          "url": "str",
+          "company_name": "str"
+        }
+      ]
+    }
+  ],
+  "references": [
     {
-        "url": "https://www.kupper-it.com/news",
-        "date": "2025-06-17T00:43:00",
-        "content": "News - KUPPER IT GmbHKontaktSupportNewsletterNewsIT. innovativ. effizient. sicher.HomePortfolioCloud & RechenzentrumCloud ServicesRechenzentrumsbetriebvBox CloudspeicherVeeam Cloud ConnectInfrastrukturen & ProdukteIT-Infrastrukturl\u00f6sungenHard- und SoftwareDigitalisierungDigitalisierungsl\u00f6sungenDataMotive f\u00fcr Autoh\u00e4userDataMotive f\u00fcr AufbereiterHinweisgebersystemFastGate TestcenterFastGate EinlassmanagementIT-SicherheitIT Sicherheitsl\u00f6sungenIT-Security CheckNIS2-Gap-AnalyseNetzwerksicherheitMulti-Faktor-AuthentifizierungDatensicherheitSafer SecSoftware & L\u00f6sungenSoftwarel\u00f6sungenSoftwareentwicklungWebsolutionsDienstleistungen & SupportManaged ServicesDienstleistungenReferenzenUnternehmen\u00dcber KUPPERStandorteZertifizierungenPartnerEngagementKarriereHomeNewsKupper IT Champions-Talk: IT-Strategie & Spitzensport hautnah!IT-Wissen, starke Partner und ein spannendes Handballspiel - Ein Event, das begeistert und in Erinnerung bleibt!Mehr lesen19.05.2025-06-17T00:43:00"
-      }
+      "url": "str",
+      "company_name": "str"
+    }
+  ],
+  "contact": {
+    "contact_partner": "str",
+    "street": "str",
+    "no": "str",
+    "zip": "str",
+    "city": "str",
+    "phone": "str",
+    "email": "str"
+  },
+  "last_update": "YYYY-MM-DDThh:mm:ss",
+  "key_facts": [
+    "str"
   ]
-
 }
