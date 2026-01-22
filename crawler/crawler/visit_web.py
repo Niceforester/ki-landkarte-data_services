@@ -4,6 +4,7 @@ from typing import Final
 from urllib.parse import urljoin, urlparse
 
 import requests
+import urllib3
 import validators
 from bs4 import BeautifulSoup, Tag
 from requests.exceptions import ConnectionError, HTTPError, RequestException, Timeout
@@ -11,6 +12,7 @@ from robotexclusionrulesparser import RobotExclusionRulesParser
 from shared.models.page import Page
 
 robots_cache = {}
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 
 def get_html(url: str) -> Page | None:

@@ -4,7 +4,11 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Lock
 from typing import List
 
-from shared.constants import MAX_DEPTH, MAX_DEPTH_PER_COMPANY, MAX_THREADS
+from shared.constants import (
+    MAX_DEPTH,
+    MAX_DEPTH_PER_COMPANY,
+    MAX_THREADS,
+)
 from shared.models.crawl_request import CrawlRequest
 from shared.models.crawl_results import CrawlResult
 from shared.models.page import Page
@@ -50,7 +54,7 @@ class CrawlState:
         self.queue = queue
 
 
-def crawl(request: CrawlRequest) -> List[CrawlResult]:
+def crawl(request: CrawlRequest, blacklist: set[str]) -> List[CrawlResult]:
     """Crawls a list of given URLs and their subpages.
 
     The function takes a JSON-formatted string containing URLs, validates them,
@@ -61,6 +65,7 @@ def crawl(request: CrawlRequest) -> List[CrawlResult]:
 
     Args:
        request: A CrawlRequest Object containing the urls to crawl.
+       blacklist: A Set of URLs that are not the be crawled.
 
     Returns:
         A list of `CrawlResult` objects. Each object contains the top-level domain and
@@ -76,10 +81,24 @@ def crawl(request: CrawlRequest) -> List[CrawlResult]:
 
     # check the url syntax and put it in a list of validated URLs
     urls_valid: List[str] = validate(request.urls)
+    if len(urls_valid) == 0:
+        logging.warning("No valid URLs received")
+        return []
     logging.info(f"Valid URLs: {len(urls_valid)}")
+
+    # check start URLs not in blacklist
+    reduced_valid: List[str] = [
+        r_url for r_url in (reduce_url(url) for url in urls_valid) if r_url is not None
+    ]
+    urls_valid = [url for url in reduced_valid if url not in blacklist]
+    if len(urls_valid) == 0:
+        logging.warning("All validated URLs blacklisted")
+        return []
+    logging.info(f"Starting crawl with {len(urls_valid)} URLs queued")
 
     # Initialise the list for results
     crawl_results_list: List[CrawlResult] = []
+
     # Initialise and bring all crawl states together
     state = CrawlState(
         visited_sites=set(),
@@ -118,7 +137,7 @@ def crawl(request: CrawlRequest) -> List[CrawlResult]:
 
                 new_urls = find_links(page)
                 logging.info(f"Found Sub-URLs of {page.url}: {len(new_urls)}")
-                enqueue_new_urls(new_urls, depth, state)
+                enqueue_new_urls(new_urls, depth, state, blacklist)
 
     # Delete the Cache for robots-exclusion
     robots_cache.clear()
@@ -189,14 +208,18 @@ def create_or_add_crawl_result(
     return crawl_results_list
 
 
-def enqueue_new_urls(new_urls: list[str], depth: int, state: CrawlState) -> None:
+def enqueue_new_urls(
+    new_urls: list[str], depth: int, state: CrawlState, blacklist: set[str]
+) -> None:
     """Checks a url and adds it to the queue for further crawl,
-    if it was never visited, is not in progress (in the queue) or the company is not visited to max depth.
+       if it was never visited, is not in progress (in the queue)
+       and not on the blacklist or the company is not visited to max depth.
 
     Args:
         new_urls: urls that would be added to the queue
         depth: the depth of the page where the urls where found
         state: to get visited sites, visited companies, sites in progress and queue of the crawl
+        blacklist: urls that are not to be crawled
 
     Returns:
         None
@@ -208,6 +231,11 @@ def enqueue_new_urls(new_urls: list[str], depth: int, state: CrawlState) -> None
 
         # Check if the side was already visited
         if new_url in state.visited_sites:
+            continue
+
+        # Check if side is blacklisted
+        if reduced_new_url in blacklist:
+            logging.warning(f"Found URL in Blacklist: {reduced_new_url}")
             continue
 
         # Check if the depth per company is not reached yet

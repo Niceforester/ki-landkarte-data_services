@@ -9,7 +9,7 @@ from typing import List
 from shared.models.crawl_request import CrawlRequest
 from shared.models.crawl_results import CrawlResult
 from shared.models.reference_object import ReferenceObject
-from shared.services.api_connection import post_crawl_result
+from shared.services.api_connection import get_blacklist, post_crawl_result
 from shared.services.data_service_logger import setup_logger
 from shared.services.rabbitmq_ds import run_worker_loop
 
@@ -42,8 +42,12 @@ async def crawler_worker_function(input_str: str) -> str:
     try:
         request: CrawlRequest = CrawlRequest.model_validate_json(input_str)
 
+        blacklist: set[str] = await get_blacklist()
+
         loop = asyncio.get_running_loop()
-        results: List[CrawlResult] = await loop.run_in_executor(None, crawl, request)
+        results: List[CrawlResult] = await loop.run_in_executor(
+            None, crawl, request, blacklist
+        )
 
         references: List[ReferenceObject] = []
         for result in results:
@@ -104,7 +108,11 @@ def main() -> None:
                 input_string = f.read()
             crawl_request: CrawlRequest = CrawlRequest.model_validate_json(input_string)
 
-            crawl_results: List[CrawlResult] = crawl(crawl_request)
+            blacklist = set[str]()
+            if args.use_api:
+                blacklist = asyncio.run(get_blacklist())
+
+            crawl_results: List[CrawlResult] = crawl(crawl_request, blacklist)
 
             crawl_results_json = [
                 json.loads(crawl_result.model_dump_json())

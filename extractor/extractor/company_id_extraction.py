@@ -1,11 +1,9 @@
 import logging
-import os
 
 import requests
 from fastapi import status
 from requests.exceptions import ConnectionError, HTTPError, RequestException, Timeout
-
-BASE_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000")
+from shared.constants import BASE_URL, REQUEST_TIMEOUT
 
 
 def get_company_id_by_tax_no(tax_no: str) -> str | None:
@@ -32,7 +30,7 @@ def get_company_id_by_tax_no(tax_no: str) -> str | None:
     logging.info(f"Requesting company ID for tax no: {tax_no}")
     logging.info(f"POST {url}")
     try:
-        response = requests.post(url, json=payload, timeout=10)
+        response = requests.post(url, json=payload, timeout=REQUEST_TIMEOUT)
         if response.status_code == status.HTTP_204_NO_CONTENT:
             logging.info(f"No company stored in DB for tax no: {tax_no}")
             return None

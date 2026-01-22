@@ -133,7 +133,8 @@ def test_crawl_mocked_requests(mock_get: MagicMock) -> None:
             "https://example3.com/impressum",
         ]
     )
-    result: List[CrawlResult] = crawl(test_data)
+    blacklist = set[str]()
+    result: List[CrawlResult] = crawl(test_data, blacklist)
 
     assert isinstance(result, list)
     assert isinstance(result[0], CrawlResult)
@@ -144,7 +145,7 @@ def test_crawl_mocked_requests(mock_get: MagicMock) -> None:
     for page in crawl_result.pages:
         # Check the URL
         assert isinstance(page.url, str)
-        assert "https://example.com/" in page.url
+        assert "https://example.com" in page.url
         # Check the date of the crawl
         assert page.date is not None
         now = datetime.today()
@@ -163,7 +164,8 @@ def test_crawl_empty() -> None:
     # Tests the empty input
     test_data: CrawlRequest = CrawlRequest(urls=[])
 
-    result = crawl(test_data)
+    blacklist = set[str]()
+    result = crawl(test_data, blacklist)
 
     assert isinstance(result, list)
     assert len(result) == 0
@@ -176,7 +178,28 @@ def test_crawl_invalid_json() -> None:
         None
     """
     # Tests the empty input
-    result = crawl(CrawlRequest(urls=[]))
+    blacklist = set[str]()
+    result = crawl(CrawlRequest(urls=[]), blacklist)
+
+    assert isinstance(result, list)
+    assert len(result) == 0
+
+
+def test_url_on_blacklist() -> None:
+    """
+    Test if crawl returns empty when called exclusively with blacklist-URLs.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    blacklist = {"https://example.com"}
+    result = crawl(
+        CrawlRequest(urls=["https://example.com/", "https://example.com/example"]),
+        blacklist,
+    )
 
     assert isinstance(result, list)
     assert len(result) == 0
