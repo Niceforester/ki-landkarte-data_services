@@ -2,23 +2,21 @@ import logging
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Lock
-from typing import List
 
 from shared.constants import (
     MAX_DEPTH,
     MAX_DEPTH_PER_COMPANY,
     MAX_THREADS,
 )
-from shared.models.crawl_request import CrawlRequest
 from shared.models.crawl_results import CrawlResult
 from shared.models.page import Page
 
 from crawler.crawler.visit_web import (
     find_links,
     get_html,
+    is_url_valid,
     reduce_url,
     robots_cache,
-    validate,
 )
 
 
@@ -54,17 +52,17 @@ class CrawlState:
         self.queue = queue
 
 
-def crawl(request: CrawlRequest, blacklist: set[str]) -> List[CrawlResult]:
-    """Crawls a list of given URLs and their subpages.
+def crawl(start_url: str, blacklist: set[str]) -> list[CrawlResult]:
+    """Crawls a given URL and their subpages.
 
-    The function takes a JSON-formatted string containing URLs, validates them,
+    The function takes an URL, validates and reduces it, checks it against the blacklist,
     fetches their HTML content, extracts subpage links, validates and crawls
     those subpages as well. The result is a list of `CrawlResult` objects,
     each containing the top-level domain (TLD), crawl date, and a list of
     successfully fetched pages.
 
     Args:
-       request: A CrawlRequest Object containing the urls to crawl.
+       start_url: The URL to start the crawl-process with.
        blacklist: A Set of URLs that are not the be crawled.
 
     Returns:
@@ -72,32 +70,32 @@ def crawl(request: CrawlRequest, blacklist: set[str]) -> List[CrawlResult]:
         a list of successfully crawled `Page` instances.
 
     Raises:
-        json.JSONDecodeError: If the input string is not valid JSON.
-        KeyError: If the JSON does not contain the `"urls"` key.
         Exception: For unexpected errors during crawling or network requests.
     """
-    if not request.urls:
+    if not start_url:
         return []
 
     # check the url syntax and put it in a list of validated URLs
-    urls_valid: List[str] = validate(request.urls)
-    if len(urls_valid) == 0:
-        logging.warning("No valid URLs received")
+    if not is_url_valid(start_url):
+        logging.warning(f"Start URL {start_url} not valid")
         return []
-    logging.info(f"Valid URLs: {len(urls_valid)}")
 
-    # check start URLs not in blacklist
-    reduced_valid: List[str] = [
-        r_url for r_url in (reduce_url(url) for url in urls_valid) if r_url is not None
-    ]
-    urls_valid = [url for url in reduced_valid if url not in blacklist]
-    if len(urls_valid) == 0:
-        logging.warning("All validated URLs blacklisted")
+    # Reduce start URL
+    start_url = reduce_url(start_url) or ""
+
+    if not start_url:
+        logging.warning(f"Start URL {start_url} not reducible")
         return []
-    logging.info(f"Starting crawl with {len(urls_valid)} URLs queued")
+
+    # check start URL not in blacklist
+    if start_url in blacklist:
+        logging.warning(f"Start URL {start_url} blacklisted")
+        return []
+
+    logging.info(f"Starting crawl with {start_url}")
 
     # Initialise the list for results
-    crawl_results_list: List[CrawlResult] = []
+    crawl_results_list: list[CrawlResult] = []
 
     # Initialise and bring all crawl states together
     state = CrawlState(
@@ -105,8 +103,8 @@ def crawl(request: CrawlRequest, blacklist: set[str]) -> List[CrawlResult]:
         in_progress=set(),
         visited_companies={},
         lock=Lock(),
-        # Adding the given URLs to the queue
-        queue=deque((url, 0) for url in urls_valid),  # (url, depth)
+        # Adding the given start URL to the queue
+        queue=deque([(start_url, 0)]),  # (url, depth)
     )
     with ThreadPoolExecutor(max_workers=MAX_THREADS) as executor:
         while state.queue:

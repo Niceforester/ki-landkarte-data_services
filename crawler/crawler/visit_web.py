@@ -152,24 +152,17 @@ def allowed_by_meta(page: Page, check_for: str) -> bool | None:
         return None
 
 
-def validate(urls: list[str]) -> list[str]:
-    """Validates the syntax of URLs and returns only the valid ones.
+def is_url_valid(url: str) -> bool:
+    """Validates the syntax of a given URLs.
 
     Args:
-        urls: A list of URLs to validate.
+        url: URL to validate.
 
     Returns:
-        A list containing only valid URLs.
+        True if url is valid, False otherwise
     """
-    urls_list_validated: list[str] = []
-    # check the url syntax and put it in a list of validated URLs
-    for url in urls:
-        if validators.url(url):
-            urls_list_validated.append(url)
-        else:
-            logging.warning(f"URL {url} is not valid")
-    # Do something with the invalid URLs? Feedback to the database?
-    return urls_list_validated
+    # check the url syntax
+    return validators.url(url)
 
 
 def reduce_url(url: str) -> str | None:

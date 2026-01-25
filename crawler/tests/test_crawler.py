@@ -1,11 +1,10 @@
 import logging
 from datetime import datetime
-from typing import Any, List
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 from _pytest.logging import LogCaptureFixture
 from requests.exceptions import ConnectionError, HTTPError, RequestException, Timeout
-from shared.models.crawl_request import CrawlRequest
 from shared.models.crawl_results import CrawlResult
 from shared.models.page import Page
 
@@ -16,9 +15,9 @@ from crawler.crawler.visit_web import (
     find_links,
     get_html,
     is_relevant_url,
+    is_url_valid,
     reduce_url,
     robots_cache,
-    validate,
 )
 
 
@@ -125,22 +124,18 @@ def test_crawl_mocked_requests(mock_get: MagicMock) -> None:
     """
     # Tests with a mocked requests. No internet connection
     mock_get.side_effect = mock_response
-    test_data: CrawlRequest = CrawlRequest(
-        urls=[
-            "https://example.com/",
-            "https://example.com/",
-            "https://example2.com/",
-            "https://example3.com/impressum",
-        ]
-    )
+    test_url: str = "https://example.com/"
+
     blacklist = set[str]()
-    result: List[CrawlResult] = crawl(test_data, blacklist)
+    result: list[CrawlResult] = crawl(test_url, blacklist)
 
     assert isinstance(result, list)
+    assert len(result) == 1
     assert isinstance(result[0], CrawlResult)
-    assert len(result) == len(set(test_data.urls))
 
-    crawl_result = next(crawl for crawl in result if crawl.tld == "https://example.com")
+    crawl_result = result[0]
+
+    assert crawl_result.tld == "https://example.com"
     # Check pages
     for page in crawl_result.pages:
         # Check the URL
@@ -156,30 +151,32 @@ def test_crawl_mocked_requests(mock_get: MagicMock) -> None:
 
 
 def test_crawl_empty() -> None:
-    """Should fail if empty urls list returns a not empty result.
+    """Should fail if crawl with empty url returns a not empty result.
 
     Returns:
         None
     """
     # Tests the empty input
-    test_data: CrawlRequest = CrawlRequest(urls=[])
+    test_url = ""
 
     blacklist = set[str]()
-    result = crawl(test_data, blacklist)
+    result = crawl(test_url, blacklist)
 
     assert isinstance(result, list)
     assert len(result) == 0
 
 
-def test_crawl_invalid_json() -> None:
-    """Should fail if invalid json is accepted.
+def test_crawl_invalid() -> None:
+    """Should fail if crawl with invalid url returns a not empty result.
 
     Returns:
         None
     """
-    # Tests the empty input
+    # Tests the invalid input
+    test_url = "www.invalid.com/"
+
     blacklist = set[str]()
-    result = crawl(CrawlRequest(urls=[]), blacklist)
+    result = crawl(test_url, blacklist)
 
     assert isinstance(result, list)
     assert len(result) == 0
@@ -187,7 +184,7 @@ def test_crawl_invalid_json() -> None:
 
 def test_url_on_blacklist() -> None:
     """
-    Test if crawl returns empty when called exclusively with blacklist-URLs.
+    Test if crawl returns empty when called with blacklist-URL.
 
     Args:
         None
@@ -195,32 +192,45 @@ def test_url_on_blacklist() -> None:
     Returns:
         None
     """
+    test_url = "https://example.com/"
     blacklist = {"https://example.com"}
-    result = crawl(
-        CrawlRequest(urls=["https://example.com/", "https://example.com/example"]),
-        blacklist,
-    )
+    result = crawl(test_url, blacklist)
 
     assert isinstance(result, list)
     assert len(result) == 0
 
 
-def test_validate() -> None:
-    """Should fail if not exactly one valid link is found.
+def test_extended_url_on_blacklist() -> None:
+    """
+    Test if crawl returns empty when called with an extended blacklist-url.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    test_url = "https://example.com/example"
+    blacklist = {"https://example.com"}
+    result = crawl(test_url, blacklist)
+
+    assert isinstance(result, list)
+    assert len(result) == 0
+
+
+def test_is_url_valid() -> None:
+    """Should fail if invalid url returns true or valid url returns false.
 
     Returns:
         None
     """
     # Tests the validation of the URLs
     # URL without http... or other protocol will not work
-    test_data = ["https://example.com/", "www.invalid.com/", "foo"]
+    test_valid = "https://example.com/"
+    test_invalid = "www.invalid.com/"
 
-    result = validate(test_data)
-
-    assert isinstance(result, list)
-    assert len(result) == 1
-    assert isinstance(result[0], str)
-    assert result[0] == "https://example.com/"
+    assert is_url_valid(test_valid)
+    assert not is_url_valid(test_invalid)
 
 
 @patch("crawler.crawler.visit_web.requests.get")

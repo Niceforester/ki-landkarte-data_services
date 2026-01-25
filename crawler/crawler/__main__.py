@@ -19,7 +19,7 @@ CRAWLER_INPUT = "CRAWLER_INPUT_QUEUE"
 CRAWLER_OUTPUT = "CRAWLER_OUTPUT_QUEUE"
 
 
-async def crawler_worker_function(input_str: str) -> str:
+async def crawler_worker_function(input_str: str) -> str | None:
     """Asynchronous adapter for the `crawl` function.
 
     Converts a JSON-formatted input string into a crawl request,
@@ -42,21 +42,26 @@ async def crawler_worker_function(input_str: str) -> str:
     try:
         request: CrawlRequest = CrawlRequest.model_validate_json(input_str)
 
+        if not request.urls:
+            logging.warning("CrawlRequest included no URLs")
+            return None
+
         blacklist: set[str] = await get_blacklist()
 
-        loop = asyncio.get_running_loop()
-        results: List[CrawlResult] = await loop.run_in_executor(
-            None, crawl, request, blacklist
-        )
-
         references: List[ReferenceObject] = []
-        for result in results:
-            try:
-                reference_object = await post_crawl_result(result)
-                references.append(reference_object)
-                logging.info(f"Uploaded CrawlResult (Ref: {reference_object.id})")
-            except Exception as upload_err:
-                logging.error(f"Failed to upload CrawlResult: {upload_err}")
+        for start_url in request.urls:
+            loop = asyncio.get_running_loop()
+            results: List[CrawlResult] = await loop.run_in_executor(
+                None, crawl, start_url, blacklist
+            )
+
+            for result in results:
+                try:
+                    reference_object = await post_crawl_result(result)
+                    references.append(reference_object)
+                    logging.info(f"Uploaded CrawlResult (Ref: {reference_object.id})")
+                except Exception as upload_err:
+                    logging.error(f"Failed to upload CrawlResult: {upload_err}")
 
         logging.info(f"Returned ReferenceObjects to RabbitMQ: {references}")
         return json.dumps([ref.model_dump() for ref in references], ensure_ascii=True)
@@ -108,15 +113,39 @@ def main() -> None:
                 input_string = f.read()
             crawl_request: CrawlRequest = CrawlRequest.model_validate_json(input_string)
 
+            if not crawl_request.urls:
+                logging.warning("CrawlRequest included no URLs")
+                return None
+
             blacklist = set[str]()
             if args.use_api:
                 blacklist = asyncio.run(get_blacklist())
 
-            crawl_results: List[CrawlResult] = crawl(crawl_request, blacklist)
+            collected_crawl_results: list[CrawlResult] = []
+            for start_url in crawl_request.urls:
+                crawl_results: list[CrawlResult] = crawl(start_url, blacklist)
+
+                for crawl_result in crawl_results:
+                    collected_crawl_results.append(crawl_result)
+
+                if args.use_api:
+                    logging.info("Uploading crawl results to API...")
+                    references = []
+                    for result in crawl_results:
+                        try:
+                            reference_object = asyncio.run(post_crawl_result(result))
+                            references.append(reference_object)
+                            logging.info(
+                                f"Uploaded CrawlResult (Ref: {reference_object.id})"
+                            )
+                        except Exception as upload_err:
+                            logging.error(f"Failed to upload CrawlResult: {upload_err}")
+                    logging.info(f"Collected references: {references}")
+                    logging.info(f"Posted {len(references)} results to API")
 
             crawl_results_json = [
                 json.loads(crawl_result.model_dump_json())
-                for crawl_result in crawl_results
+                for crawl_result in collected_crawl_results
             ]
 
             # override or create extracted_results.json file in crawler/crawler/ directory
@@ -125,14 +154,7 @@ def main() -> None:
             with open(target_file, "w", encoding="utf-8") as f:
                 json.dump(crawl_results_json, f, indent=2, ensure_ascii=False)
 
-            if args.use_api:
-                logging.info("Uploading crawl results to API...")
-                references = []
-                for result in crawl_results:
-                    reference_object = asyncio.run(post_crawl_result(result))
-                    references.append(reference_object)
-                logging.info(f"Collected references: {references}")
-                logging.info(f"Posted {len(references)} results to API")
+            logging.info(f"Crawling succeeded for {args.file}")
 
         except JSONDecodeError as e:
             logging.error(f"Error reading JSON: {e}")
