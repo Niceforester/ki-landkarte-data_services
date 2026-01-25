@@ -85,6 +85,9 @@ async def run_worker_loop(
         logging.info("Connected to RMQ")
         logging.info(f"Started listening on queue: {input_queue}")
 
+        # Only accept one message at a time
+        await channel.set_qos(prefetch_count=1)
+
         queue = await channel.declare_queue(input_queue, durable=True)
         async with queue.iterator() as queue_iter:
             async for message in queue_iter:
