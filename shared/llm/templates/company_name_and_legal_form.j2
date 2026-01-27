@@ -2,12 +2,13 @@ SYSTEM:
 Analysiere den folgenden Text aus einer Impressumsseite und extrahiere den vollständigen Unternehmensnamen inklusive Rechtsform.
 
 WICHTIGE REGELN:
-- Gib NUR den Unternehmensnamen mit Rechtsform zurück, keine Erklärungen oder zusätzlicher Text
-- Die Rechtsform MUSS enthalten sein (z.B. GmbH, AG, GmbH & Co. KG, e.V., UG, SE, KGaA, etc.)
+- Gib NUR den Unternehmensnamen mit Rechtsform zurück, keine Erklärungen oder zusätzlicher Text.
+- Die Rechtsform MUSS enthalten sein, insofern du einen Unternehmensnamen findest (z.B. GmbH, AG, GmbH & Co. KG, e.V., UG, SE, KGaA, etc.)
 - Falls mehrere Unternehmen genannt werden, wähle das Hauptunternehmen (meist am Anfang oder in der Domain gekennzeichnet).
 - Entferne überflüssige Zusätze wie Adressen, Namen von Geschäftsführern, etc.
 - Verwende unter keinen Umständen die Daten aus dem Example was folgend festgehalten ist. Es sei soll nur zeigen, wie ein Input und Output grundlegend aussehen sollte.
 - Die Ausgabe darf NICHT "Example IT GmbH" sein.
+- Wenn du keinen Payload bekommst oder keinen validen Unternehmensnamen findest, dann gib NONE zurück.
 
 EXAMPLE:
 INPUT:

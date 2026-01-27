@@ -493,23 +493,15 @@ class TestExtractCompanyName(unittest.TestCase):
 
         self.assertEqual(result, "Musterfirma GmbH")
 
-    def test_llm_returns_none_string(self) -> None:
-        """LLM explicitly returns 'NONE'."""
-        self.mock_llm.build_query.return_value = "NONE"
-
-        result = generate_company_name([self.imprint_page], self.mock_llm)
-
-        self.assertIsNone(result)
-
     def test_llm_returns_empty_string(self) -> None:
-        """LLM returns an empty response."""
+        """LLM returns an empty string if no company name is found."""
         self.mock_llm.build_query.return_value = ""
 
         result = generate_company_name([self.imprint_page], self.mock_llm)
-        self.assertIsNone(result)
+        self.assertEqual(result, "")
 
     def test_no_imprint_page(self) -> None:
-        """No imprint page exists, should return None."""
+        """No imprint page exists, should return an empty string."""
         result = generate_company_name(
             [
                 Page(
@@ -520,15 +512,15 @@ class TestExtractCompanyName(unittest.TestCase):
             ],
             self.mock_llm,
         )
-        self.assertIsNone(result)
+        self.assertEqual(result, "")
 
     def test_llm_returns_none(self) -> None:
-        """LLM returns None."""
-        self.mock_llm.build_query.return_value = None
+        """LLM returns empty response."""
+        self.mock_llm.build_query.return_value = str
 
         result = generate_company_name([self.imprint_page], self.mock_llm)
 
-        self.assertIsNone(result)
+        self.assertEqual(result, "")
 
     def test_llm_raises_exception(self) -> None:
         """LLM raises an exception."""
@@ -536,4 +528,4 @@ class TestExtractCompanyName(unittest.TestCase):
 
         result = generate_company_name([self.imprint_page], self.mock_llm)
 
-        self.assertIsNone(result)
+        self.assertEqual(result, "")

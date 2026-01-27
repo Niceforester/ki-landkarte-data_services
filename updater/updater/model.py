@@ -3,7 +3,11 @@ import logging
 import re
 from datetime import datetime
 
-from shared.constants import MAX_KEY_FACTS_LENGTH, MAX_TAG_LENGTH
+from shared.constants import (
+    MAX_COMPANY_NAME_LENGTH,
+    MAX_KEY_FACTS_LENGTH,
+    MAX_TAG_LENGTH,
+)
 from shared.llm.instances.mistral_api import MistralLlmInstance
 from shared.llm.llm_interface import LLMInterface
 from shared.llm.page_selection import create_payload
@@ -89,7 +93,7 @@ def create_updater_result(
     key_facts: list[str] = generate_keyfacts(pages, llm)
 
     # company name with legal form
-    company_name: str = generate_company_name(pages, llm) or ""
+    company_name: str = generate_company_name(pages, llm)
 
     logging.info("Content information was extracted")
 
@@ -320,7 +324,7 @@ def generate_keyfacts(pages: list[Page], llm_instance: LLMInterface) -> list[str
     return key_facts
 
 
-def generate_company_name(pages: list[Page], llm_instance: LLMInterface) -> str | None:
+def generate_company_name(pages: list[Page], llm_instance: LLMInterface) -> str:
     """Generates the prompt to extract company name with legal form
 
     Args:
@@ -338,7 +342,7 @@ def generate_company_name(pages: list[Page], llm_instance: LLMInterface) -> str 
 
     if imprint_page is None:
         logging.warning("No imprint page found")
-        return None
+        return ""
 
     company_name_spec = LLMTask(
         name="company_name_task",
@@ -369,14 +373,17 @@ def generate_company_name(pages: list[Page], llm_instance: LLMInterface) -> str 
 
         if not company_name or company_name.upper() == "NONE":
             logging.warning("LLM did not return a valid company name")
-            return None
+            return ""
+        if len(company_name.strip()) > MAX_COMPANY_NAME_LENGTH:
+            logging.warning("Company name is too long")
+            return ""
 
         logging.info(f"Successfully extracted company name: {company_name}")
         return company_name
 
     except Exception as e:
         logging.warning(f"LLM failed to generate Company Name: {e}")
-        return None
+        return ""
 
 
 def validate_extractor_result(
