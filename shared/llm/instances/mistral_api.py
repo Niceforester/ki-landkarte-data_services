@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from dotenv import load_dotenv
+from json_repair import repair_json
 from openai import OpenAI
 from typing_extensions import override
 
@@ -16,6 +17,7 @@ from shared.constants import (
     IONOS_MODEL_NAME_ENV,
     LLM_LOG_FILE,
     LLM_TEMPLATE_PATH,
+    MAX_RESPONSE_ROUNDS,
 )
 from shared.llm.llm_interface import LLMInterface
 from shared.llm.prompt_builder import PromptFactory
@@ -63,8 +65,7 @@ class MistralLlmInstance(LLMInterface):
         self.prompt_factory = PromptFactory(template_dir)
 
     def _find_valid_key(self, env_key_name: str) -> str:
-        """
-        Find a valid IONOS API key in the environment.
+        """Find a valid IONOS API key in the environment.
 
         Args:
             env_key_name: Name of the environment variable to read.
@@ -81,8 +82,8 @@ class MistralLlmInstance(LLMInterface):
 
     @override
     def log_llm_usage(self, tokens: int, valid: bool) -> None:
-        """
-        log usage of Gemini in the usage log for cost and request tracking
+        """log usage of Mistral in the usage log for cost and request tracking
+
         Args:
             tokens: length of response
                   valid: true if response is valid
@@ -107,57 +108,103 @@ class MistralLlmInstance(LLMInterface):
             logging.error("Failed to write usage to file")
 
     @override
-    def query(self, prompt: str, temperature: float = 0.2) -> str:
-        """
-        Send prompt to Mistral via OpenAI.
+    def query(
+        self, prompt: str, temperature: float = 0.2, is_json: bool = False
+    ) -> str:
+        """Send prompt to Mistral via OpenAI.
+
         Args:
             prompt: user prompt to send to Mistral
             temperature: model temperature, defines the degree of freedom in the model's output, value between 0 and 1,
                          low is more deterministic, high is more creative
+            is_json: whether the expected response is JSON format
         Returns:
             LLM text response or None if error
         Raises:
             Exception: if LLM API failed or response is invalid
         """
+        full_response = ""
+        current_prompt = prompt
 
-        open_ai_completion_stream = self.client.chat.completions.create(
-            model=self.model_name,
-            messages=[
-                {"role": "system", "content": GERMAN_REINFORCEMENT_PROMPT},
-                {"role": "user", "content": prompt},
-            ],
-            max_completion_tokens=2000,
-            temperature=temperature,
-            top_p=0.1,
-        )
+        for res_round in range(MAX_RESPONSE_ROUNDS):
+            open_ai_completion_stream = self.client.chat.completions.create(
+                model=self.model_name,
+                messages=[
+                    {"role": "system", "content": GERMAN_REINFORCEMENT_PROMPT},
+                    {"role": "user", "content": current_prompt},
+                ],
+                max_completion_tokens=8000,
+                temperature=temperature,
+                top_p=0.1,
+            )
 
-        if not open_ai_completion_stream.choices:
-            logging.error("Mistral query returned nothing")
-            self.log_llm_usage(0, False)
-            return ""
+            if not open_ai_completion_stream.choices:
+                logging.error("Mistral query returned nothing")
+                self.log_llm_usage(0, False)
+                return ""
 
-        response_text = open_ai_completion_stream.choices[0].message.content or ""
-        if response_text:
-            self.log_llm_usage(len(response_text), True)
-            return response_text
+            choice = open_ai_completion_stream.choices[0]
+            chunk = choice.message.content or ""
+            full_response += chunk
 
-        logging.error("Mistral returned empty message content")
-        self.log_llm_usage(0, False)
-        return ""
+            if is_json and self._needs_continuation(full_response):
+                logging.warning(
+                    f"Response json incomplete, triggering continuation on stop: Round {res_round}"
+                )
+                continuation_prompt = f"Die bisherige unvollständige JSON-Antwort ist: {full_response}\nFahre exakt an der letzten Stelle fort und vervollständige die JSON-Struktur. Gib NUR den fehlenden Teil aus, der direkt an das Ende der vorherigen Antwort angehängt werden kann, um eine gültige JSON zu bilden. Keine Wiederholungen, keine zusätzlichen Texte außer dem fehlenden JSON-Teil."
+                current_prompt = continuation_prompt
+                continue
+            else:
+                break
 
-    def build_query(self, task: PromptFactory.Task, **prompt_args: Any) -> str:
+        self.log_llm_usage(len(full_response), True)
+        return full_response
+
+    def _needs_continuation(self, text: str) -> bool:
+        """Check if JSON is incomplete by trying to parse and repair it.
+
+        Args:
+            text str: the llm output to be checked
+        Returns:
+             bool: True if the response is incomplete
         """
-        Build the prompt via prompt-factory and prompt Mistral with task
+        text = text.strip()
+        if not text:
+            return True
+        try:
+            json.loads(text)
+            return False
+        except json.JSONDecodeError:
+            logging.warning(f"Llm result is not a valid JSON string: {text}")
+            try:
+                json.loads(repair_json(text))
+                logging.info("Llm result could be repaired")
+                return False
+            except json.JSONDecodeError:
+                logging.info("Llm result could not be repaired. Continuing Response...")
+                return True
+
+    def build_query(
+        self,
+        task: PromptFactory.Task,
+        is_json: bool = False,
+        temperature: float = 0.2,
+        **prompt_args: Any,
+    ) -> str:
+        """Build the prompt via prompt-factory and prompt Mistral with task
+
         Args:
             task: task to decide which template to use.
-             **prompt_args: keys for the builders,
+            is_json bool: whether the expected llm output is a json, default is False
+            temperature float: set temperature for model default ist 0.2 for natural response
+            **prompt_args: keys for the builders,
              for example (schema, payload, example summary
         Returns:
             Mistral Answer string
         """
         prompt_obj = self.prompt_factory.create_prompt(task, **prompt_args)
         rendered = prompt_obj.render()
-        return self.query(rendered)
+        return self.query(rendered, temperature, is_json)
 
     def __del__(self) -> None:
         """

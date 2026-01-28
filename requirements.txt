@@ -1,3 +1,4 @@
+json-repair
 aio-pika==9.5.7
 aiormq==6.8.1
 annotated-types==0.7.0

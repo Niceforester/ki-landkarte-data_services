@@ -1,3 +1,4 @@
+import json
 import unittest
 from datetime import datetime
 from unittest.mock import MagicMock
@@ -6,6 +7,7 @@ from shared.llm.prompt_builder import PromptFactory
 from shared.models.extractor_result import ExtractorResult
 from shared.models.llm_task import LLMTask
 from shared.models.page import Page
+from shared.models.use_case import UseCase
 
 from updater.updater.model import (
     create_payload,
@@ -13,6 +15,7 @@ from updater.updater.model import (
     generate_description,
     generate_keyfacts,
     generate_tags,
+    generate_usecases,
     validate_extractor_result,
 )
 
@@ -139,7 +142,7 @@ class TestGenerateDescription(unittest.TestCase):
     def test_generate_description_payload_content(self) -> None:
         """
         Ensure the payload sent to LLM contains page content.
-        This checks whether build_payload() worked correctly.
+        This checks whether create_payload() worked correctly.
         """
         self.mock_llm.build_query.return_value = "dummy"
 
@@ -226,7 +229,7 @@ class TestGenerateTags(unittest.TestCase):
 
 
 class TestCreatePayload(unittest.TestCase):
-    """Unit tests for the function `build_payload`."""
+    """Unit tests for the function `create_payload`."""
 
     def setUp(self) -> None:
         """Creates an example list of Pages and an LLMTask object."""
@@ -409,3 +412,78 @@ class TestExtractCompanyName(unittest.TestCase):
         result = generate_company_name([self.imprint_page], self.mock_llm)
 
         self.assertEqual(result, "")
+
+
+class TestGenerateUseCases(unittest.TestCase):
+    """Unit tests for the `generate_usecases` function, ensuring robust handling of LLM responses."""
+
+    def setUp(self) -> None:
+        """Set up a sample page and a mock LLM interface for testing."""
+        self.pages = [
+            Page(
+                url="https://example.com",
+                content="Some content about services and company use cases",
+                date=datetime.today(),
+            )
+        ]
+        self.mock_llm = MagicMock()
+
+    def test_dict_with_use_cases(self) -> None:
+        """Test that a dict returned from the LLM with a 'use_cases' key is correctly parsed into UseCase objects."""
+        self.mock_llm.build_query.return_value = {
+            "use_cases": [{"title": "Case1", "description": "Desc1", "references": []}]
+        }
+        use_cases = generate_usecases(self.pages, self.mock_llm)
+        self.assertEqual(len(use_cases), 1)
+        self.assertIsInstance(use_cases[0], UseCase)
+        self.assertEqual(use_cases[0].title, "Case1")
+
+    def test_list_of_dicts(self) -> None:
+        """Test that a list of dicts returned from the LLM is correctly parsed into UseCase objects."""
+        self.mock_llm.build_query.return_value = [
+            {"title": "CaseA", "description": "DescA", "references": []},
+            {"title": "CaseB", "description": "DescB", "references": []},
+        ]
+        use_cases = generate_usecases(self.pages, self.mock_llm)
+        self.assertEqual(len(use_cases), 2)
+        self.assertTrue(all(isinstance(u, UseCase) for u in use_cases))
+
+    def test_string_json_object(self) -> None:
+        """Test that a JSON string representing a dict with 'use_cases' is correctly parsed."""
+        self.mock_llm.build_query.return_value = json.dumps(
+            {
+                "use_cases": [
+                    {"title": "CaseX", "description": "DescX", "references": []}
+                ]
+            }
+        )
+        use_cases = generate_usecases(self.pages, self.mock_llm)
+        self.assertEqual(len(use_cases), 1)
+        self.assertEqual(use_cases[0].title, "CaseX")
+
+    def test_string_json_array(self) -> None:
+        """Test that a JSON string representing a list of use cases is correctly parsed."""
+        self.mock_llm.build_query.return_value = json.dumps(
+            [{"title": "CaseY", "description": "DescY", "references": []}]
+        )
+        use_cases = generate_usecases(self.pages, self.mock_llm)
+        self.assertEqual(len(use_cases), 1)
+        self.assertEqual(use_cases[0].title, "CaseY")
+
+    def test_invalid_json_string(self) -> None:
+        """Test that an invalid JSON string results in an empty list."""
+        self.mock_llm.build_query.return_value = "Not a valid JSON"
+        use_cases = generate_usecases(self.pages, self.mock_llm)
+        self.assertEqual(use_cases, [])
+
+    def test_llm_raises_exception(self) -> None:
+        """Test that if the LLM raises an exception, the function returns an empty list."""
+        self.mock_llm.build_query.side_effect = Exception("LLM failed")
+        use_cases = generate_usecases(self.pages, self.mock_llm)
+        self.assertEqual(use_cases, [])
+
+    def test_llm_returns_unexpected_type(self) -> None:
+        """Test that an unexpected LLM return type (e.g., integer) results in an empty list."""
+        self.mock_llm.build_query.return_value = 12345
+        use_cases = generate_usecases(self.pages, self.mock_llm)
+        self.assertEqual(use_cases, [])

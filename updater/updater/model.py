@@ -3,11 +3,13 @@ import logging
 import re
 from datetime import datetime
 
+from json_repair import repair_json
 from shared.address_recognition import address_recognition
 from shared.constants import (
     MAX_COMPANY_NAME_LENGTH,
     MAX_KEY_FACTS_LENGTH,
     MAX_TAG_LENGTH,
+    MAX_USE_CASE_LENGTH,
 )
 from shared.llm.instances.mistral_api import MistralLlmInstance
 from shared.llm.llm_interface import LLMInterface
@@ -19,6 +21,7 @@ from shared.models.llm_task import LLMTask
 from shared.models.page import Page
 from shared.models.updater_result import UpdaterResult
 from shared.models.url_collection import URLCollection
+from shared.models.use_case import UseCase
 from shared.page_classifier import PageClassifier
 
 
@@ -26,7 +29,7 @@ def create_updater_result(
     extractor_result: ExtractorResult, llm: LLMInterface
 ) -> UpdaterResult:
     """
-    Create a complete UpdaterResult dictionary from an ExtractorResult.
+    Create a complete UpdaterResult dictionary from an ExtractorResult using a LLM.
 
     Args:
         extractor_result dict: ExtractorResult for website
@@ -89,6 +92,9 @@ def create_updater_result(
     # key facts
     key_facts: list[str] = generate_keyfacts(pages, llm)
 
+    # use cases
+    use_cases: list[UseCase] = generate_usecases(pages, llm)
+
     # company name with legal form
     company_name: str = generate_company_name(pages, llm)
 
@@ -104,7 +110,7 @@ def create_updater_result(
         tags=tags,
         description_long=desc_long,
         description_short=desc_short,
-        use_cases=[],
+        use_cases=use_cases,
         references=[],
         contact=contact,
         last_update=datetime.today(),
@@ -115,7 +121,9 @@ def create_updater_result(
 def generate_description(
     pages: list[Page], llm_instance: LLMInterface
 ) -> tuple[str, str]:
-    """Generate long and short description from extractor result
+    """Generate long and short description from extractor result using a LLM.
+
+    For that prompts are generated and sent.
 
     Args:
         pages (list[Page]): Sub-Pages belonging to extractor result
@@ -154,7 +162,7 @@ def generate_description(
         or ""
     )
     if desc_long != "":
-        logging.info("Long description successfully generated")
+        logging.info("Long description llm result generated")
     else:
         logging.warning("No Long description generated")
 
@@ -176,7 +184,10 @@ def generate_description(
 
 
 def generate_tags(pages: list[Page], llm_instance: LLMInterface) -> list[str]:
-    """Generates the prompt to extract tags from extractor result
+    """Generates tags from extractor result using a LLM.
+
+    For that a prompt is generated and sent.
+    Result is formatted.
 
     Args:
         pages (list[Page]): Sub-Pages belonging to extractor result
@@ -203,13 +214,14 @@ def generate_tags(pages: list[Page], llm_instance: LLMInterface) -> list[str]:
         result: str = (
             llm_instance.build_query(
                 task=PromptFactory.Task.TAGS,
+                is_json=True,
                 payload=llm_payload,
                 schema={"tags": ["string"]},
             )
             or ""
         )
         if result != "":
-            logging.info("Tags successfully generated")
+            logging.info("Tags llm result generated.")
         else:
             logging.warning("No Tags generated - fallback to empty list")
     except Exception as e:
@@ -249,7 +261,10 @@ def generate_tags(pages: list[Page], llm_instance: LLMInterface) -> list[str]:
 
 
 def generate_keyfacts(pages: list[Page], llm_instance: LLMInterface) -> list[str]:
-    """Generates the prompt to extract key facts from extractor result
+    """Generates key facts from extractor result using a LLM.
+
+    For that a prompt is generated and sent.
+    Result is formatted.
 
     Args:
         pages (list[Page]): Sub-Pages belonging to extractor result
@@ -275,12 +290,13 @@ def generate_keyfacts(pages: list[Page], llm_instance: LLMInterface) -> list[str
         result: str = (
             llm_instance.build_query(
                 task=PromptFactory.Task.KEY_FACTS,
+                is_json=True,
                 payload=llm_payload,
                 schema={"key_facts": ["string"]},
             )
         ) or ""
         if result != "":
-            logging.info("Key Facts successfully generated")
+            logging.info("Key Facts llm result generated.")
         else:
             logging.warning("No Key Facts generated - fallback to empty list")
     except Exception as e:
@@ -321,8 +337,89 @@ def generate_keyfacts(pages: list[Page], llm_instance: LLMInterface) -> list[str
     return key_facts
 
 
+def generate_usecases(pages: list[Page], llm_instance: LLMInterface) -> list[UseCase]:
+    """Generates use cases from extractor result using a LLM.
+
+    For that a prompt is generated and sent.
+    Result is formatted.
+
+    Args:
+        pages (list[Page]): Sub-Pages belonging to extractor result
+        llm_instance (LLMInterface): for query building and model interaction.
+
+    Returns:
+        list[UseCase]: A list of UseCase objects
+    """
+    # Task specifications for company key facts
+    usecase_spec = LLMTask(
+        name="usecase_task",
+        required_keywords={"about", "Unternehmen", "homepage", "services"},
+        optional_keywords={"company", "press", "news", "products", "blog"},
+        max_chars=5000,
+    )
+
+    llm_payload = create_payload(usecase_spec, pages)
+
+    use_cases: list[UseCase] = []
+
+    try:
+        logging.info("Requesting Use Cases...")
+        result: str = (
+            llm_instance.build_query(
+                task=PromptFactory.Task.USE_CASES,
+                is_json=True,
+                payload=llm_payload,
+                schema={
+                    "use_cases": [
+                        {
+                            "title": "string",
+                            "description": "string",
+                            "references": [{"url": "str", "company_name": "str"}],
+                        }
+                    ]
+                },
+            )
+        ) or ""
+        if result != "":
+            logging.info("Use Cases llm result generated.")
+        else:
+            logging.warning("No Use Cases generated - fallback to empty list")
+    except Exception as e:
+        logging.warning(f"LLM failed to generate Use Cases: {e}")
+        return use_cases
+
+    if isinstance(result, str):
+        try:
+            fixed = repair_json(result)
+            result = json.loads(fixed)
+        except json.JSONDecodeError:
+            logging.warning(f"Llm result is not a valid JSON string: {result}")
+
+    match result:
+        case {"use_cases": list(use_case)}:
+            for u in use_case:
+                if isinstance(u, dict) and len(json.dumps(u)) < MAX_USE_CASE_LENGTH:
+                    uc = UseCase(**u)
+                    uc.references = []
+                    use_cases.append(uc)
+
+        case list() as lst:
+            for u in lst:
+                if isinstance(u, dict) and len(json.dumps(u)) < MAX_USE_CASE_LENGTH:
+                    uc = UseCase(**u)
+                    uc.references = []
+                    use_cases.append(uc)
+
+        case _:
+            # Unknown format → empty list
+            logging.warning("No Use Cases generated - fallback to empty list")
+            pass
+
+    return use_cases
+
+
 def generate_company_name(pages: list[Page], llm_instance: LLMInterface) -> str:
-    """Generates the prompt to extract company name with legal form
+    """Generates the company name with legal form from extractor result using a LLM.
 
     Args:
         pages (list[Page]): Sub-Pages belonging to extractor result

@@ -36,8 +36,8 @@ class LLMInterface(ABC):
         """
         log usage of model in the usage log for cost and request tracking
         Args:
-            tokens int length of response
-            success bool true if response is valid
+            tokens int: length of response
+            success bool: true if response is valid
         Returns:
             key if found else None
         """

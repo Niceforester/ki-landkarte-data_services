@@ -54,6 +54,7 @@ class PromptBuilder(ABC):
     def add_schema(self, schema: Mapping[str, str]) -> PromptBuilder:  # noqa
         """
         Define the target JSON schema.
+
         Args:
             schema: Mapping of field → description / datatype.
         Returns:
@@ -115,7 +116,7 @@ class JsonExtractionPromptBuilder(PromptBuilder):
         """Return the template for Json extraction prompt
 
         Returns:
-            explicit template name task.j2
+            explicit template name json_extraction.j2
         """
         return "json_extraction.j2"
 
@@ -137,7 +138,7 @@ class UrlClassificationPromptBuilder(PromptBuilder):
         """Return the template for Page Classification prompt
 
         Returns:
-             explicit template name task.j2
+             explicit template name url_classification.j2
         """
         return "url_classification.j2"
 
@@ -156,18 +157,18 @@ class DescriptionPromptBuilder(PromptBuilder):
     """
 
     def template_name(self) -> str:
-        """
-        Return the template
+        """Return the template for description long prompt
+
         Returns:
             explicit template name description_long.j2
         """
         return "description_long.j2"
 
     def required_context(self) -> tuple[str, ...]:
-        """
-        Return the required context keys for content description Example Schema and Payload
+        """Return the required context keys for content description
+
         Returns:
-            Schema and Payload as tuple
+            Schema and Payload
         """
         return ("schema", "payload")
 
@@ -181,7 +182,7 @@ class DescriptionShortPromptBuilder(PromptBuilder):
         """Return the template for short description prompt
 
         Returns:
-            explicit template name task.j2
+             explicit template name description_short.j2
         """
         return "description_short.j2"
 
@@ -203,8 +204,7 @@ class TagsPromptBuilder(PromptBuilder):
         """Return the template for tag generation prompt
 
         Returns:
-            Schema, Payload and example as triple
-            str: explicit template name task.j2
+            str: explicit template name tags.j2
         """
         return "tags.j2"
 
@@ -246,7 +246,7 @@ class KeyFactsPromptBuilder(PromptBuilder):
         """Return the template for key fact generation prompt
 
         Returns:
-             str: explicit template name task.j2
+             str: explicit template name key_facts.j2
         """
         return "key_facts.j2"
 
@@ -277,6 +277,26 @@ class CompanyNameAndLegalFormPromptBuilder(PromptBuilder):
         Return the required context keys for content company name and legal form task Example, Schema and Payload
         Returns:
             Schema and Payload as tuple
+        """
+        return ("schema", "payload")
+
+
+class UseCasesPromptBuilder(PromptBuilder):
+    """Builder for company use cases prompt."""
+
+    def template_name(self) -> str:
+        """Return the template for use cases generation prompt
+
+        Returns:
+             str: explicit template name use_cases.j2
+        """
+        return "use_cases.j2"
+
+    def required_context(self) -> tuple[str, ...]:
+        """Return the required context keys for use cases generation task
+
+        Returns:
+            Schema and Payload
         """
         return ("schema", "payload")
 
@@ -316,6 +336,7 @@ class PromptFactory:
         KEY_FACTS = "key_facts"
         ADDRESS = "address"
         COMPANY_NAME_AND_LEGAL_FORM = "company_name_and_legal_form"
+        USE_CASES = "use_cases"
 
     # task's for which the llm has a pre-build prompt
     _TASK_REGISTRY: Dict[Task, Type[PromptBuilder]] = {
@@ -327,6 +348,7 @@ class PromptFactory:
         Task.KEY_FACTS: KeyFactsPromptBuilder,
         Task.IRRELEVANCE_SCORING: CompanyIrrelevanceScoring,
         Task.COMPANY_NAME_AND_LEGAL_FORM: CompanyNameAndLegalFormPromptBuilder,
+        Task.USE_CASES: UseCasesPromptBuilder,
         Task.ADDRESS: AddressPromptBuilder,
     }
 
