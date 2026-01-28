@@ -1,11 +1,14 @@
+import json
+import unittest
 from datetime import datetime
 from typing import Any, Optional
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from _pytest.monkeypatch import MonkeyPatch
 from lxml.etree import ParserError
 from shared.constants import LLM_DECISION_THRESHOLD
+from shared.models.contact import Contact
 from shared.models.crawl_results import CrawlResult
 from shared.models.irrelevance_result import IrrelevanceResult
 from shared.models.page import Page
@@ -16,6 +19,9 @@ from extractor.extractor import data_extraction
 from extractor.extractor.data_extraction import extract_from_crawlresult, extract_tax_no
 from extractor.extractor.extract_utility import does_contain_central_germany_zip
 from extractor.extractor.parser import extract_plaintext
+
+zip_mock_llm = MagicMock()
+zip_mock_llm.build_query.return_value = json.dumps({"contact": {"zip": "04109"}})
 
 
 @pytest.fixture
@@ -76,7 +82,7 @@ def test_extract_from_crawlresult_with_valid_data(
         data_extraction, "score_company_irrelevance", fake_score_company_irrelevance
     )
 
-    result = extract_from_crawlresult(kupper_crawl_result)
+    result = extract_from_crawlresult(kupper_crawl_result, zip_mock_llm)
     assert result is not None
 
     assert isinstance(result.cid, str)
@@ -109,7 +115,7 @@ def test_extract_from_crawlresult_with_cid(
 
     get_company_id_by_tax_no.return_value = "123"
 
-    result = extract_from_crawlresult(kupper_crawl_result)
+    result = extract_from_crawlresult(kupper_crawl_result, zip_mock_llm)
     assert result is not None
 
     assert isinstance(result.cid, str)
@@ -149,7 +155,7 @@ def test_extract_from_crawlresult_without_cid(
     get_company_id_by_tax_no.return_value = None
     generate_cid.return_value = "123"
 
-    result = extract_from_crawlresult(kupper_crawl_result)
+    result = extract_from_crawlresult(kupper_crawl_result, zip_mock_llm)
     assert result is not None
 
     assert isinstance(result.cid, str)
@@ -198,7 +204,7 @@ def test_extract_from_crawlresult_relevant_company(
         data_extraction, "score_company_irrelevance", fake_score_company_irrelevance
     )
 
-    result = extract_from_crawlresult(kupper_crawl_result)
+    result = extract_from_crawlresult(kupper_crawl_result, zip_mock_llm)
 
     assert result is not None
     assert result.tax_no == "DE123456789"
@@ -249,7 +255,7 @@ def test_extract_from_crawlresult_irrelevant_company(
     )
     monkeypatch.setattr(data_extraction, "post_to_blacklist", fake_post_to_blacklist)
 
-    result = extract_from_crawlresult(kupper_crawl_result)
+    result = extract_from_crawlresult(kupper_crawl_result, zip_mock_llm)
     assert result is None
     assert called["url"] == "www.kupper-it.com"
 
@@ -288,7 +294,7 @@ def test_extract_from_crawlresult_without_tax_no_send_to_blacklist(
     monkeypatch.setattr(data_extraction, "post_to_blacklist", fake_post_to_blacklist)
     monkeypatch.setattr(data_extraction, "score_company_irrelevance", fail_llm_call)
 
-    result = extract_from_crawlresult(kupper_crawl_result)
+    result = extract_from_crawlresult(kupper_crawl_result, zip_mock_llm)
 
     assert result is None
     assert called["url"] == "www.kupper-it.com"
@@ -344,7 +350,7 @@ def test_extract_from_crawlresult_new_company_llm_relevant_no_blacklist(
     monkeypatch.setattr(data_extraction, "post_to_blacklist", fake_post_to_blacklist)
     monkeypatch.setattr(data_extraction, "score_company_irrelevance", fake_score)
 
-    result = extract_from_crawlresult(kupper_crawl_result)
+    result = extract_from_crawlresult(kupper_crawl_result, zip_mock_llm)
 
     assert result is not None
     assert called["url"] is None
@@ -481,32 +487,37 @@ def test_extract_correct_tax_no() -> None:
     assert g_tax_no is None
 
 
-def test_does_contain_central_germany_zip() -> None:
+class TestCentralGermanyZip(unittest.TestCase):
     """
-    test if central german zip codes are recognized correctly with and without spaces and extra text in the input.
-    Returns: None Asserts True for valid zip codes and False for invalid zip codes.
+    Unit tests for the `does_contain_central_german_zip() function,
+    test if central german zip codes are recognized correctly.
     """
-    # happy path
-    zip_central_germany = "04103 Leipzig"
-    valid_zip = does_contain_central_germany_zip(zip_central_germany)
-    zip_central_germany_extra_text = "text 39100 Magdeburg"
-    valid_zip_extra_text = does_contain_central_germany_zip(
-        zip_central_germany_extra_text
-    )
-    zip_central_germany_no_space = "Lorum Ipsum04103  Leipzig"
-    valid_zip_central_germany_no_space = does_contain_central_germany_zip(
-        zip_central_germany_no_space
-    )
 
-    assert valid_zip
-    assert valid_zip_extra_text
-    assert valid_zip_central_germany_no_space
+    def make_contact(self, zip_code: str) -> Contact:
+        """creates contact with zip to test"""
+        return Contact(zip=zip_code)
 
-    # sad path
-    zip_not_central_germany = "21029 Leipzig"
-    invalid_zip = does_contain_central_germany_zip(zip_not_central_germany)
-    zip_longer_than_5_digits = "0412312345 Leipzig"
-    invalid_zip_longer = does_contain_central_germany_zip(zip_longer_than_5_digits)
+    def test_central_germany_zip(self) -> None:
+        """contact with zip located in Leipzig"""
+        contact = self.make_contact("04315")
+        self.assertTrue(does_contain_central_germany_zip(contact))
 
-    assert not invalid_zip
-    assert not invalid_zip_longer
+    def test_central_germany_zip_with_words(self) -> None:
+        """contact with zip located in Leipzig but with words"""
+        contact = self.make_contact("Postleitzahl: 04315 Leipzig")
+        self.assertTrue(does_contain_central_germany_zip(contact))
+
+    def test_not_central_germany_zip(self) -> None:
+        """contact with zip located in Munich"""
+        contact = self.make_contact("80333")
+        self.assertFalse(does_contain_central_germany_zip(contact))
+
+    def test_not_a_zip(self) -> None:
+        """contact with not zip-format zip"""
+        contact = self.make_contact("04")
+        self.assertFalse(does_contain_central_germany_zip(contact))
+
+    def test_empty_zip(self) -> None:
+        """contact with empty zip"""
+        contact = self.make_contact("")
+        self.assertFalse(does_contain_central_germany_zip(contact))

@@ -3,6 +3,7 @@ import logging
 import re
 from datetime import datetime
 
+from shared.address_recognition import address_recognition
 from shared.constants import (
     MAX_COMPANY_NAME_LENGTH,
     MAX_KEY_FACTS_LENGTH,
@@ -19,10 +20,6 @@ from shared.models.page import Page
 from shared.models.updater_result import UpdaterResult
 from shared.models.url_collection import URLCollection
 from shared.page_classifier import PageClassifier
-
-from updater.updater.contactextraction.contact_extraction import (
-    extract_contact_details_from_content,
-)
 
 
 def create_updater_result(
@@ -77,7 +74,7 @@ def create_updater_result(
     # contact model
     contact_page = classifier.find_contact_page_from_extractor_result(extractor_result)
     if contact_page:
-        contact = extract_contact_details_from_content(contact_page.content)
+        contact = address_recognition(contact_page.content, llm)
     else:
         logging.warning("No contact page found")
 

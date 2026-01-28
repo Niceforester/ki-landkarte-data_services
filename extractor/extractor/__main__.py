@@ -5,6 +5,7 @@ import logging
 import os
 from json import JSONDecodeError
 
+from shared.llm.instances.mistral_api import MistralLlmInstance
 from shared.models.crawl_results import CrawlResult
 from shared.models.extractor_result import ExtractorResult
 from shared.models.reference_object import ReferenceObject
@@ -20,6 +21,8 @@ from .data_extraction import extract_from_crawlresult
 
 EXTRACTOR_INPUT = "EXTRACTOR_INPUT_QUEUE"
 EXTRACTOR_OUTPUT = "EXTRACTOR_OUTPUT_QUEUE"
+
+llm_instance = MistralLlmInstance()
 
 
 async def extractor_worker_function(input_str: str) -> str | None:
@@ -47,7 +50,7 @@ async def extractor_worker_function(input_str: str) -> str | None:
 
         # Step 2: Run standard extraction process
         extractor_result: ExtractorResult | None = extract_from_crawlresult(
-            crawl_result
+            crawl_result, llm_instance
         )
         if extractor_result:
             logging.info(
@@ -126,8 +129,10 @@ def main() -> None:  # noqa: PLR0912, PLR0915
                 crawl_result: CrawlResult = CrawlResult.model_validate_json(data)
 
             if crawl_result:
-                logging.info("Starting extraction from CrawlResult...")
-                result: ExtractorResult | None = extract_from_crawlresult(crawl_result)
+                logging.info("Starting extraction process...")
+                result: ExtractorResult | None = extract_from_crawlresult(
+                    crawl_result, llm_instance
+                )
 
                 if result is None:
                     logging.warning(

@@ -281,6 +281,26 @@ class CompanyNameAndLegalFormPromptBuilder(PromptBuilder):
         return ("schema", "payload")
 
 
+class AddressPromptBuilder(PromptBuilder):
+    """Builder for company address prompt."""
+
+    def template_name(self) -> str:
+        """Return the template for address generation prompt
+
+        Returns:
+             str: explicit template name address.j2
+        """
+        return "address.j2"
+
+    def required_context(self) -> tuple[str, ...]:
+        """Return the required context keys for address recognition task
+
+        Returns:
+            Schema and Payload
+        """
+        return ("schema", "payload")
+
+
 class PromptFactory:
     """
     Create the appropriate builder/prompt for a given task name.
@@ -294,6 +314,7 @@ class PromptFactory:
         IRRELEVANCE_SCORING = "relevance_scoring"
         TAGS = "tags"
         KEY_FACTS = "key_facts"
+        ADDRESS = "address"
         COMPANY_NAME_AND_LEGAL_FORM = "company_name_and_legal_form"
 
     # task's for which the llm has a pre-build prompt
@@ -306,6 +327,7 @@ class PromptFactory:
         Task.KEY_FACTS: KeyFactsPromptBuilder,
         Task.IRRELEVANCE_SCORING: CompanyIrrelevanceScoring,
         Task.COMPANY_NAME_AND_LEGAL_FORM: CompanyNameAndLegalFormPromptBuilder,
+        Task.ADDRESS: AddressPromptBuilder,
     }
 
     def __init__(self, template_dir: str) -> None:

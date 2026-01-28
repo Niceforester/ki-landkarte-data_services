@@ -3,18 +3,10 @@ from datetime import datetime
 from unittest.mock import MagicMock
 
 from shared.llm.prompt_builder import PromptFactory
-from shared.models.contact import Contact
 from shared.models.extractor_result import ExtractorResult
 from shared.models.llm_task import LLMTask
 from shared.models.page import Page
 
-from updater.updater.contactextraction.contact_extraction_utility import (
-    extract_contact_person,
-    extract_email,
-    extract_phone_number,
-    extract_street_house_number,
-    extract_zip_code_and_city,
-)
 from updater.updater.model import (
     create_payload,
     generate_company_name,
@@ -97,118 +89,6 @@ class TestExtractorResultUpdater(unittest.TestCase):
         is_valid, errors = validate_extractor_result(extractor_result)
         self.assertFalse(is_valid)
         self.assertTrue(any("content" in err for err in errors))
-
-    def test_zip_and_city_extraction(self) -> None:
-        """
-        Test zip code and city extraction from a string.
-        Args:
-            None
-
-        Returns:
-            None: Asserts that city is Leipzig and zip code is 04109.., or None in sad path.
-        """
-        # happy path
-        content = "Adresse: 04109 Leipzig"
-        res = Contact()
-        result = extract_zip_code_and_city(content, res)
-        self.assertIn("Leipzig", result.city)
-        self.assertIn("04109", result.zip)
-
-        # sad path
-        content_fail = "Adresse: 0410K9 Le1ipzig"
-        res_fail = Contact()
-        result = extract_zip_code_and_city(content_fail, res_fail)
-        self.assertFalse(result.city)
-        self.assertFalse(result.zip)
-
-    def test_street_housenumber_regex_extraction(self) -> None:
-        """
-        Test street and house number extraction using regex pattern.
-        Args:
-            None
-        Returns:
-            None: Asserts that street is Pragerstraße and house number is 123, or None in sad path.
-        """
-        # happy path
-        res = Contact()
-        content = "Unsere Adresse: Pragerstraße 12"
-        result = extract_street_house_number(content, res)
-        assert result is not None
-        self.assertIn("Prager", result.street)
-        self.assertEqual(result.no, "12")
-
-        # sad path
-        res_fail = Contact()
-        content_fail = "Unsere Adresse: PragerstraBe 1234566788999"
-        result = extract_street_house_number(content_fail, res_fail)
-        assert result is not None
-        self.assertFalse(result.street)
-        self.assertFalse(result.no)
-
-    def test_contact_person(self) -> None:
-        """
-        Test extraction of contact person name.
-        Args:
-            None
-        Returns:
-            None: Assert that name is extracted or None if not found.
-        """
-        # happy path for contact name
-        res = Contact()
-        content = "Kontakt Rainer Zimmermann Text GmBh Kupper IT GmBh Text"
-        result = extract_contact_person(content, res)
-        self.assertTrue(result.contact_partner)
-
-        # sad path for no contact name in content
-        res_fail = Contact()
-        content_fail = "Dr. ____K___--- weitere Infos"
-        result_failed = extract_contact_person(content_fail, res_fail)
-        self.assertTrue(result_failed.contact_partner == "")
-
-    def test_phone_number(self) -> None:
-        """
-        Test extraction of phone number.
-        Args:
-            None
-        Returns:
-            None: Asserts that the phone number is caught by regex
-        """
-        res = Contact()
-        content = "Rufen Sie uns an: +49 30 12345678."
-        result = extract_phone_number(content, res)
-        self.assertIn("+49", result.phone)
-
-        # sad path
-        res_fail = Contact()
-        content_fail = "Rufen Sie uns an: +49 30LM345678."
-        result = extract_phone_number(content_fail, res_fail)
-        self.assertFalse(result.phone)
-
-    def test_email(self) -> None:
-        """
-        Test extraction of an email address.
-         Args:
-            None
-        Returns:
-            None: Asserts that regex catches the email address, or returns None if nothing found.
-        """
-        # happy path
-        res = Contact()
-        content = "Schreiben Sie an Email@gmail.com für Details."
-        result = extract_email(content, res)
-        self.assertIn("@", result.email)
-
-        # happy path (at)
-        res_at = Contact()
-        content_at = "Schreiben Sie an Email(at)gmail.com für Details."
-        result = extract_email(content_at, res_at)
-        self.assertIn("@", result.email)
-
-        # fail path
-        res_fail = Contact()
-        content_fail = "Schreiben Sie an Emailadresse.com für Details."
-        result = extract_email(content_fail, res_fail)
-        self.assertFalse(result.email)
 
 
 class TestGenerateDescription(unittest.TestCase):

@@ -3,6 +3,7 @@ import json
 import logging
 from typing import List
 
+from shared.address_recognition import address_recognition
 from shared.constants import LLM_DECISION_THRESHOLD, LLM_PAYLOAD_LENGTH
 from shared.llm.instances.mistral_api import MistralLlmInstance
 from shared.llm.page_selection import create_payload
@@ -25,7 +26,9 @@ from .extract_utility import (
 from .parser import extract_plaintext
 
 
-def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:
+def extract_from_crawlresult(
+    crawl: CrawlResult, llm_instance: MistralLlmInstance
+) -> ExtractorResult | None:
     """Extracts structured company data from a website crawl.
 
     Analyzes a full website crawl to identify the imprint page, extract text,
@@ -37,6 +40,7 @@ def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:
     Args:
       crawl: A `CrawlResult` object containing the top-level domain and
         all crawled pages of a website.
+      llm_instance: A `MistralLlmInstance` object containing the LLM
 
     Returns:
       An `ExtractorResult` object containing the extracted company data,
@@ -67,7 +71,10 @@ def extract_from_crawlresult(crawl: CrawlResult) -> ExtractorResult | None:
         send_to_blacklist(tld)
         return None
 
-    if not does_contain_central_germany_zip(imprint_page_content):
+    # extract contact information (like zip) with llm instance
+    contact = address_recognition(imprint_page_content, llm_instance)
+    # check if the zip of the imprint page is located in central germany
+    if not does_contain_central_germany_zip(contact):
         logging.warning(
             f"Company with TLD: {tld!r} does not contain Central Germany zip code"
         )

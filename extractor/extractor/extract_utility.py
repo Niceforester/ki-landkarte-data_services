@@ -2,6 +2,8 @@ import logging
 import re
 import uuid
 
+from shared.models.contact import Contact
+
 
 def generate_cid() -> str:
     """Generates a unique company identifier (CID).
@@ -62,32 +64,35 @@ CENTRAL_GERMANY_ZIP_CODE_PATTERN = {
     "99",
 }
 
+ZIP_REGEX = re.compile(r"\b\d{5}\b")
 
-def does_contain_central_germany_zip(text: str) -> bool:
-    """Checks if text contains a valid Central Germany zip code.
 
-    Scans the given text for five-digit postal codes and determines whether
+def does_contain_central_germany_zip(contact: Contact) -> bool:
+    """Checks if the contact information contains a valid Central Germany zip code.
+
+    Takes the postal codes in a contact and determines whether
     any of them begin with known Central German prefixes.
 
     Args:
-      text: The full page content as a string.
+      contact: The contact from the imprint page.
 
     Returns:
-      True if the text contains at least one Central Germany zip code,
+      True if the zip code belongs to Central Germany,
       otherwise False.
     """
-    matches = re.findall(
-        # catches format: zip code (beginning with 0 then 1 to 9 not 0 followed bei three digits) followed by the city within a few spaces or inverted order City zipcode
-        r"\d{5}\s+[A-ZÄÖÜ]",
-        text,
-    )
-    logging.info(f"Potential ZIP codes: {matches}")
-    result = any(
-        # match first half with set of known part of the zip code
-        plz[:2] in CENTRAL_GERMANY_ZIP_CODE_PATTERN
-        for plz in matches
-    )
-    logging.info(
-        "Contains Central Germany ZIP code: %s", f"{result}" if result else "None"
-    )
+
+    if not contact.zip:
+        logging.info("No ZIP code found")
+        return False
+
+    # regex-match if the zip is in right format
+    match = ZIP_REGEX.search(contact.zip)
+    if not match:
+        logging.info(f"ZIP code not parseable: {contact.zip}")
+        return False
+
+    zip_code = match.group()
+    result = zip_code[:2] in CENTRAL_GERMANY_ZIP_CODE_PATTERN
+
+    logging.info(f"Contains Central Germany ZIP code: {result}" if result else "None")
     return result
