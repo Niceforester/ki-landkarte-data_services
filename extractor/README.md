@@ -97,9 +97,9 @@ Die vorherigen Schritte aus der [`README` der Data Services](../README.md#einzel
 # Docker-Image aus Root des Repositories bauen
 $ docker build -f extractor/Dockerfile -t extractor .
 
-# Ausführen mit RabbitMQ-Anbindung
+# Ausführen mit RabbitMQ- und Backend-Anbindung
 $ docker run --rm --network=backend_default extractor
 ```
 
-Anschließend kann die Eingabe einer ID eines Crawl-Results über das RabbitMQ-Dashboard über die `EXTRACTOR_INPUT`-Queue erfolgen.
+Anschließend kann die Eingabe einer ID eines Crawl Results über das RabbitMQ-Dashboard über die `EXTRACTOR_INPUT`-Queue erfolgen.
 Das Resultat wird in der Datenbank gespeichert und die passende ID auf der `EXTRACTOR_OUTPUT`-Queue veröffentlicht.

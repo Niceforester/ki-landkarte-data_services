@@ -1,44 +1,32 @@
 services:
-  rabbitmq:
-    image: rabbitmq:4-management
-    container_name: rabbitmq
-    hostname: rabbitmq
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    environment:
-      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: -rabbitmq -setcookie mycookie
-    healthcheck:
-      test: rabbitmq-diagnostics -q ping --erlang-cookie "mycookie"
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    volumes:
-       - rabbitmq_data:/var/lib/rabbitmq
   crawler:
     build:
       context: .
       dockerfile: crawler/Dockerfile
     container_name: crawler
-    depends_on:
-      rabbitmq:
-          condition: service_healthy
+    restart: on-failure
+    networks:
+      - kila
   extractor:
     build:
       context: .
       dockerfile: extractor/Dockerfile
     container_name: extractor
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
+    restart: on-failure
+    networks:
+      - kila
   updater:
     build:
       context: .
       dockerfile: updater/Dockerfile
     container_name: updater
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
+    restart: on-failure
+    networks:
+      - kila
 
 volumes:
   rabbitmq_data:
+
+networks:
+  kila:
+    name: backend_default

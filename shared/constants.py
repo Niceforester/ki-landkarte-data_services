@@ -1,6 +1,6 @@
 import os
 
-BASE_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000")
+BASE_URL = os.getenv("BACKEND_DAS_URL", "http://127.0.0.1:8001")
 GEMINI_ENV_KEY_NAME = "GEMINI_API_KEY"
 GENAI_MODEL_NAME = "gemini-2.5-flash"
 GERMAN_REINFORCEMENT_PROMPT = "ausschließlich auf deutsch antworten"

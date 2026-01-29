@@ -92,7 +92,7 @@ Die vorherigen Schritte aus der [`README` der Data Services](../README.md#einzel
 # Docker-Image aus Root des Repositories bauen
 $ docker build -f crawler/Dockerfile -t crawler .
 
-# Ausführen mit RabbitMQ-Anbindung
+# Ausführen mit RabbitMQ- und Backend-Anbindung
 $ docker run --rm --network=backend_default crawler
 ```
 

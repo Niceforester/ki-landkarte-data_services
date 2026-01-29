@@ -33,20 +33,6 @@ Hinweise zu den einzelnen Data Services sind in den entsprechenden `README`s ein
 - Extractor: [`extractor/README.md`](extractor/README.md)
 - Updater: [`updater/README.md`](updater/README.md)
 
-### Hinweise zu RabbitMQ
-
-Wenn die Data Services mittels RabbitMQ verwendet werden, ist das Dashboard unter folgender URL erreichbar:
-- [`127.0.0.1:15672`](http://127.0.0.1:15672/)
-- Username: `guest`
-- Password: `guest`
-
-> [!caution] Known Limitation
-> Messages in RabbitMQ erwarten ein Acknowledgement innerhalb von 30 Minuten.
-> Zu lange Arbeitszeiten der Data Services können dazu führen, dass das Acknowledgment nicht rechtzeitig gesendet werden kann.
-> Betroffen davon ist hauptsächlich der Crawler; die durchschnittliche Arbeitszeit pro URL sind 10 Minuten.
-> Sobald das Timeout erreicht ist, trennt RabbitMQ die Verbindung zum Service.
-
-
 ## Entwicklung
 
 - Python 3.12

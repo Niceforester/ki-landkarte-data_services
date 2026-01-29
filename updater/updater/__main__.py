@@ -49,8 +49,10 @@ async def updater_worker_function(input_str: str) -> str:
             extractor_reference_object
         )
 
-        # Step 2: Update
-        updater_result: UpdaterResult = update(extractor_result)
+        loop = asyncio.get_running_loop()
+        updater_result: UpdaterResult = await loop.run_in_executor(
+            None, update, extractor_result
+        )
 
         # Step 3: Post result to API
         logging.info("Posting UpdaterResult to API...")
