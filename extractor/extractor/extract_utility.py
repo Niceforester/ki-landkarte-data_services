@@ -2,6 +2,7 @@ import logging
 import re
 import uuid
 
+from shared.central_germany_zip_codes import CENTRAL_GERMANY_ZIP_CODE_PATTERN
 from shared.models.contact import Contact
 
 
@@ -45,25 +46,6 @@ def extract_tax_no(text: str) -> str | None:
     return None
 
 
-# known central german beginning of zip codes
-CENTRAL_GERMANY_ZIP_CODE_PATTERN = {
-    "01",
-    "02",
-    "03",
-    "04",
-    "06",
-    "07",
-    "08",
-    "09",
-    "14",
-    "29",
-    "37",
-    "38",
-    "39",
-    "98",
-    "99",
-}
-
 ZIP_REGEX = re.compile(r"\b\d{5}\b")
 
 
@@ -92,7 +74,11 @@ def does_contain_central_germany_zip(contact: Contact) -> bool:
         return False
 
     zip_code = match.group()
-    result = zip_code[:2] in CENTRAL_GERMANY_ZIP_CODE_PATTERN
+    result = zip_code in CENTRAL_GERMANY_ZIP_CODE_PATTERN
 
-    logging.info(f"Contains Central Germany ZIP code: {result}" if result else "None")
+    if result:
+        logging.info("Valid Central Germany zip code found")
+    else:
+        logging.warning("No valid Central Germany zip code")
+
     return result

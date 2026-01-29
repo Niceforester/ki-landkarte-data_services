@@ -17,7 +17,7 @@ from shared.services.api_connection import (
 from shared.services.data_service_logger import setup_logger
 from shared.services.rabbitmq_ds import run_worker_loop
 
-from .data_extraction import extract_from_crawlresult
+from extractor.extractor.data_extraction import extract_from_crawlresult
 
 EXTRACTOR_INPUT = "EXTRACTOR_INPUT_QUEUE"
 EXTRACTOR_OUTPUT = "EXTRACTOR_OUTPUT_QUEUE"
