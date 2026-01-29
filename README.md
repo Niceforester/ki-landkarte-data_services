@@ -55,8 +55,6 @@ Wenn die Data Services mittels RabbitMQ verwendet werden, ist das Dashboard unte
 # Installation der Requirements
 $ pip install -r requirements.txt
 ```
-Sicherheitslücke *CVE-2025-62727* für `starlette` (0.47.3) ist bekannt.
-Aktuell ist `fastapi` (0.116.1) auf diese Version angewiesen, sollte aber in Erinnerung behalten werden.
 
 ```sh
 # Einrichtung der Git Hooks
