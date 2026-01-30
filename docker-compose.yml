@@ -4,25 +4,34 @@ services:
       context: .
       dockerfile: crawler/Dockerfile
     container_name: crawler
-    restart: on-failure
+    restart: always
     networks:
       - kila
+    environment:
+      # restart updater after publishing to queue
+      EXIT_AFTER_PUBLISH: "true"
   extractor:
     build:
       context: .
       dockerfile: extractor/Dockerfile
     container_name: extractor
-    restart: on-failure
+    restart: always
     networks:
       - kila
+    environment:
+      # restart updater after publishing to queue
+      EXIT_AFTER_PUBLISH: "true"
   updater:
     build:
       context: .
       dockerfile: updater/Dockerfile
     container_name: updater
-    restart: on-failure
+    restart: always
     networks:
       - kila
+    environment:
+      # restart updater after publishing to queue
+      EXIT_AFTER_PUBLISH: "true"
 
 volumes:
   rabbitmq_data:

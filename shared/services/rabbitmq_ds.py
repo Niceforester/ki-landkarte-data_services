@@ -25,6 +25,7 @@ RABBITMQ_USERNAME = os.getenv("RABBITMQ_USERNAME", "guest")
 RABBITMQ_PASSWORD = os.getenv("RABBITMQ_PASSWORD", "guest")
 RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "localhost")
 RABBITMQ_URL = f"amqp://{RABBITMQ_USERNAME}:{RABBITMQ_PASSWORD}@{RABBITMQ_HOST}/"
+EXIT_AFTER_PUBLISH = os.getenv("EXIT_AFTER_PUBLISH", "")
 
 
 @retry(wait=wait_fixed(5), stop=stop_never)
@@ -106,9 +107,13 @@ async def run_worker_loop(
                         logging.info(
                             f"Processed and published message to {output_queue}."
                         )
+                        if EXIT_AFTER_PUBLISH:
+                            logging.info("Restarting after publish")
+                            return None
                     except Exception as e:
                         logging.error(f"Failed to process task with error: {e}")
                         logging.info("Skipping message and ready for next one")
+                        return None
 
                 iteration += 1
                 if max_iterations is not None and iteration >= max_iterations:
