@@ -49,7 +49,7 @@ $ python -m crawler.crawler --file path/to/input.json
 #                                  ^^^^^^^^^^^^^^^^^^ relativer Pfad zur Input-Datei
 ```
 
-`path/to/input.json` muss dabei durch die gewünschte Datei ersetzt werden.
+`path/to/input.json` muss dabei erst erstellt werden.
 
 ### Mit Containerisierung
 
@@ -62,8 +62,7 @@ $ docker run --rm -v ./path/to/input.json:/app/input.json:rw,z crawler --file in
 #                      ^^^^^^^^^^^^^^^^^^ relativer Pfad zur Input-Datei
 ```
 
-`path/to/input.json` muss dabei durch die gewünschte Datei ersetzt werden.
-Eine Beispiel-Datei ist unter [`input.json`](./input.json) abgelegt.
+`path/to/input.json` muss dabei erst erstellt werden.
 
 
 ## Ausführung mit Datei als Eingabe und Ausgabe über API
@@ -79,8 +78,7 @@ $ docker run --rm -v ./path/to/input.json:/app/input.json:rw,z --network=backend
 #                      ^^^^^^^^^^^^^^^^^^ relativer Pfad zur Input-Datei
 ```
 
-`path/to/input.json` muss dabei durch die gewünschte Datei ersetzt werden.
-Eine Beispiel-Datei ist unter [`input.json`](./input.json) abgelegt.
+`path/to/input.json` muss dabei erst erstellt werden.
 Das Resultat wird auf der `CRAWLER_OUTPUT`-Queue veröffentlicht.
 
 
