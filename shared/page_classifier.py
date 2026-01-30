@@ -14,6 +14,26 @@ from shared.models.page import Page
 class PageClassifier:
     # Regex pattern
     CATEGORY_PATTERNS = {
+        "ki": [
+            r"/ki\b",
+            r"/ai\b",
+            r"/artificial-intelligence",
+            r"/kuenstliche-intelligenz",
+            r"/machine-learning",
+            r"/automatisierung",
+        ],
+        "services": [
+            r"/leistungen",
+            r"/services",
+            r"/portfolio",
+            r"/loesungen",
+            r"/solutions",
+        ],
+        "imprint": [
+            r"/imprint\b",
+            r"/impressum\b",
+            r"/legal\b",
+        ],
         "career": [
             r"/karriere\b",
             r"/jobs?\b",
@@ -175,8 +195,6 @@ class PageClassifier:
                 content_score += 2
         logging.info(f"Calculated Score for Page: {url} is {url_score + content_score}")
         return url_score + content_score
-
-    # Functions used by extractor
 
     @staticmethod
     def find_imprint_page_from_crawl_result(crawl: CrawlResult) -> Page | None:

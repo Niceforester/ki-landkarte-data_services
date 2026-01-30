@@ -182,7 +182,7 @@ class DescriptionShortPromptBuilder(PromptBuilder):
         """Return the template for short description prompt
 
         Returns:
-             explicit template name description_short.j2
+            explicit template name description_short.j2
         """
         return "description_short.j2"
 
@@ -229,6 +229,28 @@ class CompanyIrrelevanceScoring(PromptBuilder):
             explicit template name irrelevance_scoring.j2
         """
         return "irrelevance_scoring.j2"
+
+    def required_context(self) -> tuple[str, ...]:
+        """
+        Return the required context keys for scoring Task Example Schema and Payload
+        Returns:
+            Schema and Payload as tuple
+        """
+        return ("schema", "payload")
+
+
+class CompanyRelevanceScoring(PromptBuilder):
+    """
+    Builder for relevance scoring of company ai competences.
+    """
+
+    def template_name(self) -> str:
+        """
+        Return the template name
+        Returns:
+            explicit template name relevance_scoring.j2
+        """
+        return "relevance_scoring.j2"
 
     def required_context(self) -> tuple[str, ...]:
         """
@@ -337,6 +359,7 @@ class PromptFactory:
         ADDRESS = "address"
         COMPANY_NAME_AND_LEGAL_FORM = "company_name_and_legal_form"
         USE_CASES = "use_cases"
+        COMPANY_RELEVANCE_SCORING = "company_relevance_scoring"
 
     # task's for which the llm has a pre-build prompt
     _TASK_REGISTRY: Dict[Task, Type[PromptBuilder]] = {
@@ -350,6 +373,7 @@ class PromptFactory:
         Task.COMPANY_NAME_AND_LEGAL_FORM: CompanyNameAndLegalFormPromptBuilder,
         Task.USE_CASES: UseCasesPromptBuilder,
         Task.ADDRESS: AddressPromptBuilder,
+        Task.COMPANY_RELEVANCE_SCORING: CompanyRelevanceScoring,
     }
 
     def __init__(self, template_dir: str) -> None:

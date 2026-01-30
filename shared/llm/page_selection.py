@@ -26,9 +26,9 @@ class SelectorStrategy(Protocol):
         ...
 
 
-class UrlClassifierStrategy(SelectorStrategy):
+class ClassifierStrategy(SelectorStrategy):
     """
-    use URLClassifier as a scoring strategy.
+    Classifier for a scoring strategy.
     """
 
     def score(self, page: Page, task: LLMTask) -> float:
@@ -41,14 +41,28 @@ class UrlClassifierStrategy(SelectorStrategy):
         Returns:
             float: score
         """
+        score = 0.0
+        required = {k.lower() for k in task.required_keywords}
+        optional = {k.lower() for k in task.optional_keywords}
+        content = (page.content or "").lower()
+        # check url
         classifier = PageClassifier()
-        label = classifier.classify_url_regex(page.url)
+        label = (classifier.classify_url_regex(page.url) or "").lower()
         # required_keywords is more important than optional_keywords
-        if label in task.required_keywords:
-            return 2.0
-        if label in task.optional_keywords:
-            return 1.0
-        return 0.0
+        if label in required:
+            score += 3.0
+        elif label in optional:
+            score += 1.5
+
+        # check content
+        for k in required:
+            if k in content:
+                score += 1.0
+        for k in optional:
+            if k in content:
+                score += 0.5
+
+        return score
 
 
 class PagePicker:
@@ -104,7 +118,7 @@ def create_payload(specs: LLMTask, pages: list[Page]) -> str:
         str: payload from specified pages
     """
     # instances of url classifier and page picker
-    page_picker = PagePicker([UrlClassifierStrategy()])
+    page_picker = PagePicker([ClassifierStrategy()])
 
     # create payload for description
     desc_pages = page_picker.pick(pages, specs)
