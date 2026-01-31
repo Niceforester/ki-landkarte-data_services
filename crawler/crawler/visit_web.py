@@ -261,11 +261,10 @@ def is_relevant_url(url: str) -> bool:
             or parsed_url.fragment
             or parsed_url.query
         ):
-            logging.warning(f"Skipping malformed URL: {url}")
             return False
         path = parsed_url.path.strip("/")
     except Exception as e:
-        logging.warning(f"Skipping malformed URL: {url} ({e})")
+        logging.warning(f"Error in relevant URL check: {e}")
         return False
 
     if path.count("/") + 1 > max_path:
